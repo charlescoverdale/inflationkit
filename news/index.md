@@ -1,6 +1,14 @@
 # Changelog
 
+## inflationkit (development version)
+
+- README: removed the link to the technical working paper, which was
+  withdrawn from charlescoverdale.github.io on 5 December 2026 and now
+  returns HTTP 404.
+
 ## inflationkit 0.1.1
+
+CRAN release: 2026-11-01
 
 Patch release. One fix, to a side effect rather than to any returned
 value.
