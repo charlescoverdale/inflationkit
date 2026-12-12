@@ -2,7 +2,8 @@ Package: inflationkit
 Title: Inflation Decomposition, Core Measures, and Trend Estimation
 Version: 0.1.1.9000
 Authors@R:
-    person("Charles", "Coverdale", , "charlesfcoverdale@gmail.com", role = c("aut", "cre"))
+    person("Charles", "Coverdale", , "charlesfcoverdale@gmail.com", role = c("aut", "cre"),
+      comment = c(ORCID = "0009-0005-0405-6153"))
 Description: Tools for analysing inflation dynamics. Computes weighted
     contributions of price index components, core inflation measures
     (trimmed mean, weighted median, exclusion-based) following Bryan and
