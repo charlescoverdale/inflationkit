@@ -2,7 +2,7 @@
 
 > Tools for analysing inflation dynamics.
 
-- Version: 0.1.1
+- Version: 0.1.1.9000
 - Install: `install.packages("inflationkit")`
 - CRAN: https://CRAN.R-project.org/package=inflationkit
 - GitHub: https://github.com/charlescoverdale/inflationkit
@@ -33,7 +33,10 @@ ik_breakeven(nominal_yield, real_yield, maturity = NULL)
 
 **Returns**
 
-An S3 object of class `"ik_breakeven"` with elements: breakevenIf `maturity` is provided, a data.frame with columns: maturity, nominal, real, breakeven. Otherwise, a numeric vector of breakeven rates. maturityThe maturity vector (or `NULL`).
+An S3 object of class `"ik_breakeven"` with elements:
+
+- `breakeven`: If `maturity` is provided, a data.frame with columns: maturity, nominal, real, breakeven. Otherwise, a numeric vector of breakeven rates.
+- `maturity`: The maturity vector (or `NULL`).
 
 **Example**
 
@@ -73,7 +76,10 @@ ik_compare(..., labels = NULL)
 
 **Returns**
 
-An S3 object of class `"ik_comparison"` with elements: measuresList of `ik_core` objects. labelsCharacter vector of labels.
+An S3 object of class `"ik_comparison"` with elements:
+
+- `measures`: List of `ik_core` objects.
+- `labels`: Character vector of labels.
 
 **Example**
 
@@ -128,7 +134,13 @@ ik_core(
 
 **Returns**
 
-An S3 object of class `"ik_core"` with elements: coredata.frame with columns: date, core_inflation. methodCharacter. The method used. trimNumeric. The trim fraction (if applicable). excludeCharacter vector. Excluded items (if applicable). headlinedata.frame with columns: date, headline.
+An S3 object of class `"ik_core"` with elements:
+
+- `core`: data.frame with columns: date, core_inflation.
+- `method`: Character. The method used.
+- `trim`: Numeric. The trim fraction (if applicable).
+- `exclude`: Character vector. Excluded items (if applicable).
+- `headline`: data.frame with columns: date, headline.
 
 **Example**
 
@@ -178,7 +190,10 @@ ik_decompose(
 
 **Returns**
 
-An S3 object of class `"ik_decomposition"` with elements: contributionsdata.frame with columns: date, item, weight, price_change, contribution. headlinedata.frame with columns: date, headline_inflation.
+An S3 object of class `"ik_decomposition"` with elements:
+
+- `contributions`: data.frame with columns: date, item, weight, price_change, contribution.
+- `headline`: data.frame with columns: date, headline_inflation.
 
 **Example**
 
@@ -225,7 +240,11 @@ ik_diffusion(
 
 **Returns**
 
-An S3 object of class `"ik_diffusion"` with elements: diffusiondata.frame with columns: date, diffusion_index. thresholdCharacter. The threshold type used. weightedLogical. Whether weights were used.
+An S3 object of class `"ik_diffusion"` with elements:
+
+- `diffusion`: data.frame with columns: date, diffusion_index.
+- `threshold`: Character. The threshold type used.
+- `weighted`: Logical. Whether weights were used.
 
 **Example**
 
@@ -270,7 +289,13 @@ ik_forecast_eval(
 
 **Returns**
 
-An S3 object of class `"ik_forecast_eval"` with elements: testCharacter. The test performed. statisticNumeric. The test statistic. p_valueNumeric. The p-value. coefficientsNamed numeric vector (for bias and efficiency tests). conclusionCharacter. A plain-language summary of the result.
+An S3 object of class `"ik_forecast_eval"` with elements:
+
+- `test`: Character. The test performed.
+- `statistic`: Numeric. The test statistic.
+- `p_value`: Numeric. The p-value.
+- `coefficients`: Named numeric vector (for bias and efficiency tests).
+- `conclusion`: Character. A plain-language summary of the result.
 
 **Example**
 
@@ -320,7 +345,13 @@ ik_persistence(
 
 **Returns**
 
-An S3 object of class `"ik_persistence"` with elements: valueNumeric. The persistence measure. methodCharacter. The method used. ar_orderInteger. The AR order fitted. ar_coefficientsNumeric vector. The estimated AR coefficients. interpretationCharacter. A plain-language interpretation ("High persistence", "Moderate persistence", or "Low persistence").
+An S3 object of class `"ik_persistence"` with elements:
+
+- `value`: Numeric. The persistence measure.
+- `method`: Character. The method used.
+- `ar_order`: Integer. The AR order fitted.
+- `ar_coefficients`: Numeric vector. The estimated AR coefficients.
+- `interpretation`: Character. A plain-language interpretation ("High persistence", "Moderate persistence", or "Low persistence").
 
 **Example**
 
@@ -365,7 +396,16 @@ ik_phillips(
 
 **Returns**
 
-An S3 object of class `"ik_phillips"` with elements: coefficientsNamed numeric vector of estimated coefficients. std_errorsNamed numeric vector of standard errors. p_valuesNamed numeric vector of p-values. r_squaredNumeric. R-squared of the regression. typeCharacter. The Phillips curve type. slope_estimateNumeric. The estimated slope on the slack variable. n_obsInteger. Number of observations used. residualsNumeric vector. Regression residuals.
+An S3 object of class `"ik_phillips"` with elements:
+
+- `coefficients`: Named numeric vector of estimated coefficients.
+- `std_errors`: Named numeric vector of standard errors.
+- `p_values`: Named numeric vector of p-values.
+- `r_squared`: Numeric. R-squared of the regression.
+- `type`: Character. The Phillips curve type.
+- `slope_estimate`: Numeric. The estimated slope on the slack variable.
+- `n_obs`: Integer. Number of observations used.
+- `residuals`: Numeric vector. Regression residuals.
 
 **Example**
 
@@ -440,7 +480,10 @@ ik_sticky_flexible(
 
 **Returns**
 
-An S3 object of class `"ik_sticky_flex"` with elements: resultdata.frame with columns: date, sticky, flexible, headline. classificationNamed logical vector mapping items to sticky/flexible.
+An S3 object of class `"ik_sticky_flex"` with elements:
+
+- `result`: data.frame with columns: date, sticky, flexible, headline.
+- `classification`: Named logical vector mapping items to sticky/flexible.
 
 **Example**
 
@@ -488,7 +531,15 @@ ik_trend(
 
 **Returns**
 
-An S3 object of class `"ik_trend"` with elements: trendNumeric vector. The estimated trend component. cycleNumeric vector. The cyclical component (original minus trend). methodCharacter. The method used. lambdaNumeric. HP filter lambda (if applicable). windowInteger. Moving average window (if applicable). alphaNumeric. Exponential smoothing parameter (if applicable). originalNumeric vector. The original series.
+An S3 object of class `"ik_trend"` with elements:
+
+- `trend`: Numeric vector. The estimated trend component.
+- `cycle`: Numeric vector. The cyclical component (original minus trend).
+- `method`: Character. The method used.
+- `lambda`: Numeric. HP filter lambda (if applicable).
+- `window`: Integer. Moving average window (if applicable).
+- `alpha`: Numeric. Exponential smoothing parameter (if applicable).
+- `original`: Numeric vector. The original series.
 
 **Example**
 
