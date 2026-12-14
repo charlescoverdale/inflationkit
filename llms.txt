@@ -204,8 +204,8 @@ dm <- ik_forecast_eval(actual, forecast1, test = "dm", forecast2 = forecast2)
 dm
 #> -- Forecast Evaluation ---------------------------------------------------------
 #> * Test: Diebold-Mariano Test
-#> * Test statistic: -2.6306
-#> * p-value: 0.0085
+#> * Test statistic: -2.4607
+#> * p-value: 0.0434
 #> * Forecast 1 is significantly more accurate than Forecast 2.
 #> * Coefficients: mean_loss_diff = -0.0387
 ```
