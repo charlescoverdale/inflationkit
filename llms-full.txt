@@ -263,7 +263,7 @@ plot(d)
 
 **Evaluate inflation forecasts**
 
-Runs standard forecast evaluation tests. The bias test (Mincer-Zarnowitz) checks whether forecasts are unbiased. The efficiency test (Nordhaus) checks whether forecast errors are autocorrelated. The Diebold-Mariano test compares predictive accuracy of two competing forecasts.
+Runs standard forecast evaluation tests. The bias test (Mincer-Zarnowitz) checks whether forecasts are unbiased. The efficiency test (Nordhaus) checks whether forecast errors can be predicted from errors already known when the forecast was made. The Diebold-Mariano test compares predictive accuracy of two competing forecasts.
 
 **Usage**
 
@@ -274,7 +274,8 @@ ik_forecast_eval(
   test = c("bias", "efficiency", "dm"),
   forecast2 = NULL,
   horizon = 1L,
-  alternative = c("two.sided", "less", "greater")
+  alternative = c("two.sided", "less", "greater"),
+  vcov = NULL
 )
 ```
 
@@ -284,8 +285,9 @@ ik_forecast_eval(
 - `forecast`: Numeric vector. Forecast values, same length as `actual`.
 - `test`: Character. One of `"bias"`, `"efficiency"`, or `"dm"`.
 - `forecast2`: Numeric vector or `NULL`. Second forecast series (required for `"dm"` test), same length as `actual`.
-- `horizon`: Integer. Forecast horizon (used for Newey-West bandwidth in the DM test). Default `1`.
+- `horizon`: Integer. Forecast horizon `h`. Sets the HAC truncation lag (`h - 1`) for all three tests, the lag in the efficiency regression, and the Harvey-Leybourne-Newbold correction in the DM test. Default `1`.
 - `alternative`: Character. Alternative hypothesis for the DM test: `"two.sided"`, `"less"`, or `"greater"`.
+- `vcov`: Optional function taking the fitted `lm` object and returning a coefficient covariance matrix, used by the bias and efficiency tests in place of the default (for example `sandwich::NeweyWest`). Ignored by the DM test.
 
 **Returns**
 
@@ -295,6 +297,8 @@ An S3 object of class `"ik_forecast_eval"` with elements:
 - `statistic`: Numeric. The test statistic.
 - `p_value`: Numeric. The p-value.
 - `coefficients`: Named numeric vector (for bias and efficiency tests).
+- `vcov_type`: Character. The covariance (or, for the DM test, long-run variance) estimator used.
+- `horizon`: Integer. The forecast horizon.
 - `conclusion`: Character. A plain-language summary of the result.
 
 **Example**
