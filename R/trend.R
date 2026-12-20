@@ -161,41 +161,19 @@ ik_trend <- function(x,
   # e1 selects the first element: expected_change = e1' G s_t
   # which equals G[1, ] %*% s_t
 
-  # Step 6: Get residuals from the AR fit on differences
-  resid_dx <- .ar_residuals(dx, ar_coefs)
+  # Step 6: Deviations of the differences from the mean implied by the AR
+  # fit, c / (1 - sum(phi))
+  lags <- stats::embed(dx, p + 1L)
+  intercept <- mean(lags[, 1L] - lags[, -1L, drop = FALSE] %*% ar_coefs)
+  dev <- dx - intercept / (1 - sum_phi)
 
-  # Step 7: Compute BN trend for each time point
+  # Step 7: BN trend at each time point. t indexes x[t] and dx[t - 1] is its
+  # last difference, so the state needs t - 1 >= p.
   trend <- rep(NA_real_, n)
-
-  # We need p lagged residuals to form the state vector.
-  # Residuals are available from index (p+1) of dx onward.
-  # That corresponds to original series indices (p+2) onward.
-  # For earlier indices, use NA.
-
-  # Pad residuals: resid_dx corresponds to dx[(p+1):n_dx], i.e. x[(p+2):n]
-  # We need residuals aligned to dx indices
-  resid_full <- rep(NA_real_, n_dx)
-  resid_full[(p + 1L):n_dx] <- resid_dx
-
-  for (t in seq_len(n)) {
-    # t indexes x[t]; corresponding dx index is t-1 (dx[t-1] = x[t] - x[t-1])
-    # State vector at time t uses dx residuals at dx indices (t-1), (t-2), ..., (t-p)
-    dx_idx <- t - 1L  # most recent dx index
-    if (dx_idx < p) {
-      trend[t] <- NA_real_
-      next
-    }
-
-    # Build state vector: [resid at dx_idx, resid at dx_idx-1, ..., resid at dx_idx-p+1]
-    state_indices <- dx_idx:(dx_idx - p + 1L)
-    if (any(state_indices < 1L) || any(is.na(resid_full[state_indices]))) {
-      trend[t] <- NA_real_
-      next
-    }
-
-    s_t <- resid_full[state_indices]
-    expected_cum_change <- sum(G[1, ] * s_t)
-    trend[t] <- x[t] + expected_cum_change
+  for (t in (p + 1L):n) {
+    # State vector: the last p deviations, most recent first
+    s_t <- dev[(t - 1L):(t - p)]
+    trend[t] <- x[t] + sum(G[1, ] * s_t)
   }
 
   list(trend = as.numeric(trend), lambda = NULL, window = NULL, alpha = NULL)
