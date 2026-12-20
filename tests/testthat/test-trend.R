@@ -116,6 +116,39 @@ test_that("BN decomposition: trend of random walk is close to series itself", {
   expect_true(cycle_sd < series_sd)
 })
 
+test_that("BN trend of an AR(1) in differences matches the closed form", {
+  set.seed(5)
+  x <- 100 + cumsum(0.2 + as.numeric(arima.sim(list(ar = 0.6), n = 300)))
+  dx <- diff(x)
+  tr <- ik_trend(x, method = "beveridge_nelson")
+
+  b <- unname(coef(lm(dx[-1] ~ dx[-length(dx)])))
+  mu <- b[1] / (1 - b[2])
+  expect_equal(tr$trend[-1], x[-1] + b[2] / (1 - b[2]) * (dx - mu))
+})
+
+test_that("BN trend is the long-run forecast less the drift", {
+  set.seed(1)
+  e <- as.numeric(arima.sim(list(ar = c(0.4, 0.3)), n = 400))
+  x <- 2 + cumsum(0.1 + e)
+  dx <- diff(x)
+  tr <- ik_trend(x, method = "beveridge_nelson")
+
+  fit <- lm(dx[3:399] ~ dx[2:398] + dx[1:397])
+  b <- unname(coef(fit))
+  mu <- b[1] / (1 - b[2] - b[3])
+
+  # iterate the fitted AR(2) forward from the end of the sample
+  path <- dx[398:399]
+  total <- 0
+  for (h in 1:500) {
+    ahead <- b[1] + b[2] * path[2] + b[3] * path[1]
+    total <- total + ahead - mu
+    path <- c(path[2], ahead)
+  }
+  expect_equal(tr$trend[400], x[400] + total)
+})
+
 test_that("BN decomposition: trend + cycle = original for non-NA values", {
   data <- ik_sample_data("headline")
   tr <- ik_trend(data$inflation, method = "beveridge_nelson")

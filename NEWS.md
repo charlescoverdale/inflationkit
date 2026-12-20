@@ -1,5 +1,11 @@
 # inflationkit (development version)
 
+* `ik_trend(method = "beveridge_nelson")` now returns the Beveridge-Nelson
+  trend. The expected future change is a function of the last `p` demeaned
+  differences, but the state vector held the AR residuals. With an AR(1) in
+  first differences the trend should be
+  `x[t] + phi / (1 - phi) * (dx[t] - mu)`. The trend is now also available
+  for the first `p` periods that needed lagged residuals before.
 * `ik_forecast_eval()` now uses the `horizon` argument for all three
   tests. Errors from optimal `h`-step forecasts follow an MA(h - 1), but
   the bias (Mincer-Zarnowitz) and efficiency tests used OLS standard
