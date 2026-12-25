@@ -4,6 +4,16 @@
 #' trimmed mean, weighted median, or exclusion-based. These measures aim to
 #' strip out transitory price movements and reveal the persistent trend.
 #'
+#' Items with a missing price change are left out of that period, with a
+#' warning, and the remaining weights are rescaled. This applies to every method
+#' and to the headline.
+#'
+#' The weighted median is the price change at which the cumulative weight
+#' passes one half. If it equals one half exactly after some item, the median is
+#' the average of that item and the next, as for an ordinary median. This is the
+#' limit of the trimmed mean as the trim approaches 50% (Bryan, Cecchetti and
+#' Wiggins, 1997).
+#'
 #' @param data A data.frame containing component-level inflation data.
 #' @param method Character. One of `"trimmed_mean"`, `"weighted_median"`,
 #'   `"exclusion"`, or `"asymmetric_trim"`.
@@ -39,6 +49,9 @@
 #' Bryan, M. F. and Cecchetti, S. G. (1994). "Measuring Core Inflation." In
 #' Monetary Policy, University of Chicago Press.
 #'
+#' Bryan, M. F., Cecchetti, S. G. and Wiggins, R. L. (1997). "Efficient
+#' Inflation Estimation." NBER Working Paper No. 6183.
+#'
 #' @export
 #' @examples
 #' data <- ik_sample_data("components")
@@ -66,7 +79,8 @@ ik_core <- function(data,
                     change_col = "price_change",
                     weight_col = "weight") {
   method <- match.arg(method)
-  validate_data(data, c(date_col, item_col, change_col, weight_col))
+  validate_data(data, c(date_col, item_col, change_col, weight_col),
+                numeric_cols = c(change_col, weight_col))
 
   df <- data.frame(
     date = data[[date_col]],
@@ -76,30 +90,34 @@ ik_core <- function(data,
     stringsAsFactors = FALSE
   )
 
-  # Warn if weights do not sum to approximately 1 within any date group
+  check_weights(df$weight, df$date)
   dates <- sort(unique(df$date))
-  for (d in dates) {
-    w_sum <- sum(df$weight[df$date == d])
-    if (abs(w_sum - 1) > 0.01) {
-      cli_warn(
-        "Weights do not sum to 1 for date {d} (sum = {round(w_sum, 4)}). Normalising internally."
-      )
-      break
-    }
+
+  # An item with no price must not keep its weight in the distribution
+  no_price <- is.na(df$price_change)
+  if (any(no_price)) {
+    cli_warn(
+      "Left out {sum(no_price)} missing price change{?s} ({.field {unique(df$item[no_price])}}). The other weights are rescaled in those periods."
+    )
+    df <- df[!no_price, ]
   }
+  # Periods with no prices at all stay in the result as NA
+  has_price <- dates %in% df$date
+  priced <- dates[has_price]
+  headline_vals <- core_vals <- rep(NA_real_, length(dates))
 
   # Headline
-  headline_vals <- vapply(dates, function(d) {
+  headline_vals[has_price] <- vapply(priced, function(d) {
     sub <- df[df$date == d, ]
     weighted.mean(sub$price_change, sub$weight)
   }, numeric(1))
 
   # Core
-  core_vals <- switch(method,
-    trimmed_mean = .core_trimmed_mean(df, dates, trim),
-    weighted_median = .core_weighted_median(df, dates),
-    exclusion = .core_exclusion(df, dates, exclude),
-    asymmetric_trim = .core_asymmetric_trim(df, dates, trim_lower, trim_upper)
+  core_vals[has_price] <- switch(method,
+    trimmed_mean = .core_trimmed_mean(df, priced, trim),
+    weighted_median = .core_weighted_median(df, priced),
+    exclusion = .core_exclusion(df, priced, exclude),
+    asymmetric_trim = .core_asymmetric_trim(df, priced, trim_lower, trim_upper)
   )
 
   structure(
@@ -163,16 +181,22 @@ ik_core <- function(data,
 #' @noRd
 .core_weighted_median <- function(df, dates) {
   vapply(dates, function(d) {
-    sub <- df[df$date == d, ]
+    sub <- df[df$date == d & df$weight != 0, ]
+    if (nrow(sub) == 0L) return(NA_real_)
     ord <- order(sub$price_change)
     sub <- sub[ord, ]
 
     w <- sub$weight / sum(sub$weight)
     cum_w <- cumsum(w)
 
-    # Find first item where cumulative weight >= 0.5
-    idx <- which(cum_w >= 0.5)[1]
-    sub$price_change[idx]
+    # The tolerance stops rounding error in cum_w from settling exact ties
+    tol <- 1e-9
+    idx <- which(cum_w >= 0.5 - tol)[1]
+    if (abs(cum_w[idx] - 0.5) <= tol) {
+      mean(sub$price_change[idx + 0:1])
+    } else {
+      sub$price_change[idx]
+    }
   }, numeric(1))
 }
 

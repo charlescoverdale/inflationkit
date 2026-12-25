@@ -34,7 +34,8 @@ If a data.frame, it must have columns \code{item} (character) and \code{sticky}
 \value{
 An S3 object of class \code{"ik_sticky_flex"} with elements:
 \describe{
-\item{result}{data.frame with columns: date, sticky, flexible, headline.}
+\item{result}{data.frame with columns: date, sticky, flexible, headline.
+A group with no items in a period is \code{NA}.}
 \item{classification}{Named logical vector mapping items to sticky/flexible.}
 }
 }

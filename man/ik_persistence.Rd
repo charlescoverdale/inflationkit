@@ -19,10 +19,15 @@ ik_persistence(
 \code{"largest_root"}.}
 
 \item{ar_order}{Integer or \code{NULL}. The AR order to fit. If \code{NULL}, order is
-selected automatically using the information criterion specified by \code{ic}.}
+selected automatically using the information criterion specified by \code{ic}.
+The fit must leave residual degrees of freedom, so \code{ar_order} can be at
+most \code{(length(x) - 2) / 2}.}
 
 \item{max_order}{Integer. Maximum AR order to consider when selecting
-automatically. Default \code{12}.}
+automatically. Default \code{12}, and never more than a fifth of the series
+length: longer searches on short series pick orders that fit noise. Every
+order is compared on the same observations (those left after the first
+\code{max_order}), and the chosen order is then refitted on all it can use.}
 
 \item{ic}{Character. Information criterion for order selection: \code{"bic"} or
 \code{"aic"}. Default \code{"bic"}.}

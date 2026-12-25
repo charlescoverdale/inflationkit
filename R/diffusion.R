@@ -8,7 +8,7 @@
 #' @param data A data.frame containing component-level inflation data.
 #' @param threshold Character. The threshold rule: `"zero"` (price_change > 0),
 #'   `"mean"` (above the cross-sectional mean), or `"target"` (above an
-#'   annualised target rate).
+#'   annualised target rate, converted to the period set by `frequency`).
 #' @param target Numeric. Annualised inflation target (for `"target"` threshold
 #'   only). Default `0.02` (2%).
 #' @param weighted Logical. If `TRUE` (default), compute the weighted fraction.
@@ -19,6 +19,10 @@
 #' @param change_col Character. Name of the price change column. Default
 #'   `"price_change"`.
 #' @param weight_col Character. Name of the weight column. Default `"weight"`.
+#' @param frequency Character. The period each price change covers:
+#'   `"monthly"` (default), `"quarterly"`, or `"annual"`. Only used with
+#'   `threshold = "target"`. Use `"annual"` for 12-month changes, even if they
+#'   are published every month.
 #'
 #' @return An S3 object of class `"ik_diffusion"` with elements:
 #' \describe{
@@ -42,9 +46,12 @@ ik_diffusion <- function(data,
                          date_col = "date",
                          item_col = "item",
                          change_col = "price_change",
-                         weight_col = "weight") {
+                         weight_col = "weight",
+                         frequency = c("monthly", "quarterly", "annual")) {
   threshold <- match.arg(threshold)
-  validate_data(data, c(date_col, item_col, change_col, weight_col))
+  frequency <- match.arg(frequency)
+  validate_data(data, c(date_col, item_col, change_col, weight_col),
+                numeric_cols = c(change_col, weight_col))
 
   df <- data.frame(
     date = data[[date_col]],
@@ -54,8 +61,9 @@ ik_diffusion <- function(data,
     stringsAsFactors = FALSE
   )
 
-  # Convert annualised target to monthly rate for "target" threshold
-  target_monthly <- (1 + target)^(1 / 12) - 1
+  # Convert annualised target to a rate per period for "target" threshold
+  periods <- switch(frequency, monthly = 12, quarterly = 4, annual = 1)
+  target_rate <- (1 + target)^(1 / periods) - 1
 
   dates <- sort(unique(df$date))
 
@@ -65,7 +73,7 @@ ik_diffusion <- function(data,
     above <- switch(threshold,
       zero = sub$price_change > 0,
       mean = sub$price_change > mean(sub$price_change),
-      target = sub$price_change > target_monthly
+      target = sub$price_change > target_rate
     )
 
     if (weighted) {

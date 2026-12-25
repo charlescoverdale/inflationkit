@@ -8,7 +8,8 @@
 #' inflation risk premium or liquidity premium. It should be interpreted as a
 #' rough proxy for inflation expectations, not a precise measure.
 #'
-#' @param nominal_yield Numeric vector. Nominal bond yields.
+#' @param nominal_yield Numeric vector. Nominal bond yields in per cent (`4.5`
+#'   for 4.5%, not `0.045`), as the printed output and the chart label them.
 #' @param real_yield Numeric vector. Real (inflation-linked) bond yields, same
 #'   length as `nominal_yield`.
 #' @param maturity Numeric vector or `NULL`. Bond maturities in years. If

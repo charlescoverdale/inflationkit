@@ -12,7 +12,8 @@ ik_diffusion(
   date_col = "date",
   item_col = "item",
   change_col = "price_change",
-  weight_col = "weight"
+  weight_col = "weight",
+  frequency = c("monthly", "quarterly", "annual")
 )
 }
 \arguments{
@@ -20,7 +21,7 @@ ik_diffusion(
 
 \item{threshold}{Character. The threshold rule: \code{"zero"} (price_change > 0),
 \code{"mean"} (above the cross-sectional mean), or \code{"target"} (above an
-annualised target rate).}
+annualised target rate, converted to the period set by \code{frequency}).}
 
 \item{target}{Numeric. Annualised inflation target (for \code{"target"} threshold
 only). Default \code{0.02} (2\%).}
@@ -37,6 +38,11 @@ If \code{FALSE}, compute the simple (unweighted) fraction.}
 \code{"price_change"}.}
 
 \item{weight_col}{Character. Name of the weight column. Default \code{"weight"}.}
+
+\item{frequency}{Character. The period each price change covers:
+\code{"monthly"} (default), \code{"quarterly"}, or \code{"annual"}. Only used with
+\code{threshold = "target"}. Use \code{"annual"} for 12-month changes, even if they
+are published every month.}
 }
 \value{
 An S3 object of class \code{"ik_diffusion"} with elements:

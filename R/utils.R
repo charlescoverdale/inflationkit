@@ -52,15 +52,17 @@ validate_scalar <- function(x, name) {
 
 #' Validate a data.frame has required columns with appropriate types
 #'
-#' All columns except "date" and "item" must be numeric.
-#'
 #' @param data Object to validate.
 #' @param required_cols Character vector of required column names.
+#' @param numeric_cols Those that must be numeric. Callers with a date or item
+#'   column of another name must say which are numeric.
 #'
 #' @return Invisible `data` if valid.
 #'
 #' @noRd
-validate_data <- function(data, required_cols) {
+validate_data <- function(data, required_cols,
+                          numeric_cols = setdiff(required_cols,
+                                                 c("date", "item"))) {
   if (!is.data.frame(data)) {
     cli_abort("{.arg data} must be a data.frame, not {.cls {class(data)}}.")
   }
@@ -70,7 +72,9 @@ validate_data <- function(data, required_cols) {
       "{.arg data} is missing required column{?s}: {.field {missing_cols}}."
     )
   }
-  numeric_cols <- setdiff(required_cols, c("date", "item"))
+  if (nrow(data) == 0L) {
+    cli_abort("{.arg data} has no rows.")
+  }
   for (col in numeric_cols) {
     if (!is.numeric(data[[col]])) {
       cli_abort(
@@ -79,6 +83,35 @@ validate_data <- function(data, required_cols) {
     }
   }
   invisible(data)
+}
+
+#' Check component weights before they are rescaled to sum to 1
+#'
+#' Stops on missing weights and warns once if any period does not sum to about
+#' 1, because a partial basket is then treated as the whole.
+#'
+#' @param weight Numeric vector of weights.
+#' @param date Period of each weight.
+#'
+#' @return Invisible `NULL`.
+#'
+#' @noRd
+check_weights <- function(weight, date) {
+  if (anyNA(weight)) {
+    cli_abort("Weights must not contain NA values.")
+  }
+  dates <- unique(date)
+  w_sum <- vapply(seq_along(dates), function(i) {
+    sum(weight[date == dates[i]])
+  }, numeric(1))
+  off <- which(abs(w_sum - 1) > 0.01)
+  if (length(off) > 0L) {
+    first <- off[order(dates[off])[1L]]
+    cli_warn(
+      "Weights do not sum to 1 for date {as.character(dates[first])} (sum = {round(w_sum[first], 4)}). Normalising internally."
+    )
+  }
+  invisible(NULL)
 }
 
 #' Format a proportion as a percentage string

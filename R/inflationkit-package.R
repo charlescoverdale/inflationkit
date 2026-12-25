@@ -1,7 +1,7 @@
 #' @keywords internal
 "_PACKAGE"
 
-#' @importFrom cli cli_abort cli_warn cli_bullets cli_h1 cli_h2 cli_rule
+#' @importFrom cli cli_abort cli_inform cli_warn cli_bullets cli_h1 cli_h2 cli_rule
 #' @importFrom grDevices rgb adjustcolor
 #' @importFrom graphics plot lines points polygon axis grid legend mtext par
 #'   abline barplot text rect box arrows

@@ -4,6 +4,10 @@
 #' inflation. The contribution of item i is `weight_i * price_change_i`, and
 #' headline inflation is the sum of all contributions for each period.
 #'
+#' Weights are rescaled to sum to 1 in each period, with a warning if they do
+#' not already. A partial basket is therefore treated as the whole, and the
+#' contributions are not `weight * price_change` with the weights you gave.
+#'
 #' @param data A data.frame containing component-level inflation data.
 #' @param date_col Character. Name of the date column. Default `"date"`.
 #' @param item_col Character. Name of the item/component column. Default
@@ -30,7 +34,8 @@ ik_decompose <- function(data,
                          item_col = "item",
                          change_col = "price_change",
                          weight_col = "weight") {
-  validate_data(data, c(date_col, item_col, change_col, weight_col))
+  validate_data(data, c(date_col, item_col, change_col, weight_col),
+                numeric_cols = c(change_col, weight_col))
 
   # Standardise column names
   df <- data.frame(
@@ -40,6 +45,8 @@ ik_decompose <- function(data,
     price_change = data[[change_col]],
     stringsAsFactors = FALSE
   )
+
+  check_weights(df$weight, df$date)
 
   # Normalise weights within each date group so they sum to 1
   dates <- unique(df$date)
@@ -120,19 +127,36 @@ plot.ik_decomposition <- function(x, ...) {
   n_items <- length(items)
   cols <- grDevices::hcl.colors(n_items, palette = "Set 2")
 
+  # Stack positive and negative parts separately, each away from zero: one
+  # stack would draw a negative bar on top of the positive ones
+  pos <- pmax(mat, 0)
+  neg <- pmin(mat, 0)
+  dots <- list(...)
+  if (is.null(dots$ylim)) {
+    dots$ylim <- range(0, colSums(pos), colSums(neg), na.rm = TRUE)
+  }
+  draw <- function(height, ...) {
+    do.call(barplot, c(
+      list(height, beside = FALSE, col = cols, border = NA, ...),
+      dots
+    ))
+  }
+
   par(mar = c(5, 4, 3, 8), xpd = TRUE)
-  barplot(
-    mat,
-    beside = FALSE,
-    col = cols,
-    border = NA,
-    names.arg = format(dates, "%Y-%m"),
+  draw(
+    pos,
+    names.arg = if (inherits(dates, c("Date", "POSIXt"))) {
+      format(dates, "%Y-%m")
+    } else {
+      as.character(dates)
+    },
     las = 2,
     cex.names = 0.7,
     main = "Inflation Decomposition: Component Contributions",
-    ylab = "Contribution to Inflation",
-    ...
+    ylab = "Contribution to Inflation"
   )
+  draw(neg, add = TRUE, axes = FALSE, axisnames = FALSE)
+  abline(h = 0, xpd = FALSE)
 
   legend(
     "topright",

@@ -9,8 +9,13 @@
 #'   `"largest_root"`.
 #' @param ar_order Integer or `NULL`. The AR order to fit. If `NULL`, order is
 #'   selected automatically using the information criterion specified by `ic`.
+#'   The fit must leave residual degrees of freedom, so `ar_order` can be at
+#'   most `(length(x) - 2) / 2`.
 #' @param max_order Integer. Maximum AR order to consider when selecting
-#'   automatically. Default `12`.
+#'   automatically. Default `12`, and never more than a fifth of the series
+#'   length: longer searches on short series pick orders that fit noise. Every
+#'   order is compared on the same observations (those left after the first
+#'   `max_order`), and the chosen order is then refitted on all it can use.
 #' @param ic Character. Information criterion for order selection: `"bic"` or
 #'   `"aic"`. Default `"bic"`.
 #'
@@ -53,15 +58,24 @@ ik_persistence <- function(x,
     cli_abort("{.arg x} must have at least 10 observations.")
   }
 
-  if (!is.null(ar_order)) {
-    validate_positive_integer(ar_order, "ar_order")
-  }
-
   # Select AR order if not provided
-  p <- if (is.null(ar_order)) {
-    .select_ar_order(x, max_order = max_order, ic = ic)
+  if (is.null(ar_order)) {
+    cap <- .cap_ar_order(length(x), max_order)
+    if (!missing(max_order) && max_order > cap) {
+      cli_inform(
+        "{.arg max_order} reduced from {max_order} to {cap}, a fifth of the {length(x)} observations."
+      )
+    }
+    p <- .select_ar_order(x, max_order = cap, ic = ic)
   } else {
-    ar_order
+    validate_positive_integer(ar_order, "ar_order")
+    # length(x) - p rows for p + 1 coefficients
+    if (length(x) < 2 * ar_order + 2) {
+      cli_abort(
+        "{.arg ar_order} = {ar_order} needs at least {2 * ar_order + 2} observations, not {length(x)}."
+      )
+    }
+    p <- ar_order
   }
 
   # Fit AR(p) model
@@ -153,30 +167,31 @@ ik_persistence <- function(x,
   )
 }
 
+#' Largest AR order to search over
+#'
+#' In simulations of AR(1), AR(2) and AR(4) series of 10 to 60 observations, a
+#' fifth of the length gave the lowest error of the caps tried (a fifth, a
+#' quarter, a third, a half), or within 1% of it. With a half, over a third of
+#' the persistence estimates on 10 to 24 observations fell outside [-1, 1].
+#' @noRd
+.cap_ar_order <- function(n, max_order = 12L) {
+  max(1L, min(as.integer(max_order), n %/% 5L))
+}
+
 #' @noRd
 .select_ar_order <- function(x, max_order, ic) {
-  n <- length(x)
-  max_order <- min(max_order, n - 2L)
+  # Same rows for every order: criteria from different samples are not
+  # comparable, and their ranking changes with the units of x
+  lags <- embed(x, max_order + 1L)
+  y <- lags[, 1L]
+  n_eff <- length(y)
 
-  if (max_order < 1L) return(1L)
-
-  ic_vals <- rep(Inf, max_order)
-  for (p in seq_len(max_order)) {
-    if (n <= p + 1L) next
-    coefs <- .fit_ar(x, p)
-    # Compute residuals
-    resid <- .ar_residuals(x, coefs)
+  ic_vals <- vapply(seq_len(max_order), function(p) {
+    rss <- sum(residuals(lm(y ~ lags[, 1L + seq_len(p)]))^2)
     k <- p + 1L  # p coefficients + intercept
-    rss <- sum(resid^2)
-    n_eff <- length(resid)
-    sigma2 <- rss / n_eff
-
-    ic_vals[p] <- if (ic == "bic") {
-      n_eff * log(sigma2) + k * log(n_eff)
-    } else {
-      n_eff * log(sigma2) + 2 * k
-    }
-  }
+    penalty <- if (ic == "bic") log(n_eff) else 2
+    n_eff * log(rss / n_eff) + k * penalty
+  }, numeric(1))
 
   which.min(ic_vals)
 }
@@ -201,22 +216,6 @@ ik_persistence <- function(x,
   coefs <- unname(coef(fit)[-1])  # Exclude intercept
   coefs[is.na(coefs)] <- 0
   coefs
-}
-
-#' @noRd
-.ar_residuals <- function(x, coefs) {
-  p <- length(coefs)
-  if (p == 0L) return(x - mean(x))
-
-  n <- length(x)
-  y <- x[(p + 1):n]
-  X <- matrix(NA_real_, nrow = length(y), ncol = p)
-  for (j in seq_len(p)) {
-    X[, j] <- x[(p + 1 - j):(n - j)]
-  }
-
-  fit <- lm(y ~ X)
-  unname(residuals(fit))
 }
 
 #' @export

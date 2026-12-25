@@ -18,7 +18,8 @@
 #'
 #' @return An S3 object of class `"ik_sticky_flex"` with elements:
 #' \describe{
-#'   \item{result}{data.frame with columns: date, sticky, flexible, headline.}
+#'   \item{result}{data.frame with columns: date, sticky, flexible, headline.
+#'     A group with no items in a period is `NA`.}
 #'   \item{classification}{Named logical vector mapping items to sticky/flexible.}
 #' }
 #'
@@ -45,7 +46,8 @@ ik_sticky_flexible <- function(data,
                                item_col = "item",
                                change_col = "price_change",
                                weight_col = "weight") {
-  validate_data(data, c(date_col, item_col, change_col, weight_col))
+  validate_data(data, c(date_col, item_col, change_col, weight_col),
+                numeric_cols = c(change_col, weight_col))
 
   # Normalise classification to named logical vector
   if (is.data.frame(classification)) {
@@ -95,8 +97,8 @@ ik_sticky_flexible <- function(data,
 
   dates <- sort(unique(df$date))
 
-  sticky_vals <- numeric(length(dates))
-  flex_vals <- numeric(length(dates))
+  sticky_vals <- rep(NA_real_, length(dates))
+  flex_vals <- rep(NA_real_, length(dates))
   headline_vals <- numeric(length(dates))
 
   for (i in seq_along(dates)) {
@@ -142,7 +144,7 @@ print.ik_sticky_flex <- function(x, ...) {
   n_flex <- sum(!x$classification)
   mean_sticky <- mean(x$result$sticky, na.rm = TRUE)
   mean_flex <- mean(x$result$flexible, na.rm = TRUE)
-  corr <- cor(x$result$sticky, x$result$flexible, use = "complete.obs")
+  corr <- cor(x$result$sticky, x$result$flexible, use = "na.or.complete")
 
   cli_bullets(c(
     "*" = "Sticky items: {n_sticky}",

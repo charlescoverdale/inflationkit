@@ -27,13 +27,14 @@ same length as \code{inflation}.}
 \code{"expectations_augmented"}, or \code{"hybrid"}.}
 
 \item{lags}{Integer. Number of lagged inflation terms to include. Default
-\code{4}.}
+\code{4}. \code{0} leaves them out, and is not allowed for \code{"hybrid"}.}
 
 \item{robust_se}{Logical or character. If \code{FALSE}, use OLS standard errors.
 If \code{TRUE} or \code{"HC1"}, compute HC1 heteroskedasticity-robust standard
 errors. If \code{"HAC"}, compute Newey-West heteroskedasticity and
 autocorrelation consistent standard errors with automatic bandwidth
-selection (Newey and West, 1994). Default \code{FALSE}.}
+selection (Newey and West, 1994). Upper or lower case; any other value is
+an error. Default \code{FALSE}.}
 }
 \value{
 An S3 object of class \code{"ik_phillips"} with elements:
@@ -53,9 +54,26 @@ Fits a Phillips curve relating inflation to an economic slack measure
 (output gap or unemployment rate). Supports traditional, expectations-
 augmented, and hybrid specifications.
 }
+\details{
+Every type regresses inflation on slack and \code{lags} lags of inflation;
+\code{"expectations_augmented"} and \code{"hybrid"} add expectations. With the same
+number of lags those two are therefore the same regression. For the
+expectations-augmented curve of Friedman (1968) and Phelps (1967), which has
+no lagged inflation, set \code{lags = 0}. A hybrid curve needs at least one lag.
+
+The line drawn by \code{plot()} has the reported slope, with the other terms held
+at their means.
+}
 \examples{
 data <- ik_sample_data("headline")
 pc <- ik_phillips(data$inflation, data$unemployment, type = "traditional")
 print(pc)
 plot(pc)
+}
+\references{
+Friedman, M. (1968). "The Role of Monetary Policy." American Economic
+Review, 58(1), 1-17.
+
+Phelps, E. S. (1967). "Phillips Curves, Expectations of Inflation and
+Optimal Unemployment over Time." Economica, 34(135), 254-281.
 }

@@ -38,6 +38,11 @@ Computes the weighted contribution of each CPI component to headline
 inflation. The contribution of item i is \code{weight_i * price_change_i}, and
 headline inflation is the sum of all contributions for each period.
 }
+\details{
+Weights are rescaled to sum to 1 in each period, with a warning if they do
+not already. A partial basket is therefore treated as the whole, and the
+contributions are not \code{weight * price_change} with the weights you gave.
+}
 \examples{
 data <- ik_sample_data("components")
 decomp <- ik_decompose(data)

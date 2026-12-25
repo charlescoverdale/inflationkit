@@ -34,6 +34,7 @@ importFrom(cli,
   cli_bullets,
   cli_h1,
   cli_h2,
+  cli_inform,
   cli_rule,
   cli_warn
 )

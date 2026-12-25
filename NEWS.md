@@ -1,5 +1,83 @@
 # inflationkit (development version)
 
+## Bug fixes
+
+These came from an audit of every exported function against independent
+calculations.
+
+* `ik_persistence()` and `ik_trend(method = "beveridge_nelson")` no longer
+  pick an AR order that leaves almost no degrees of freedom on short
+  series. The automatic search now stops at a fifth of the series length,
+  a limit chosen by simulation. **Results change** for series shorter than
+  60 observations: 20 annual inflation rates between 0.9 and 3.3 gave an
+  AR(10) with persistence -3.815, and now give an AR(2) with 0.441. A
+  larger `max_order` is reduced with a message, and an `ar_order` that
+  leaves no degrees of freedom is an error.
+
+* The same two functions compare every AR order on the same observations,
+  so the order no longer depends on the units of the data. **Results
+  change** at any length: the built-in headline series gave 0.647 (AR(1))
+  in per cent and 0.415 (AR(12)) in basis points, and now gives 0.647 in
+  both.
+
+* `ik_trend(method = "moving_average")` centres even windows, the default
+  for quarterly and monthly data, by giving half weight to the first and
+  last of `window + 1` periods. They were half a period off. The ends,
+  where the window does not fit, are now `NA` for every window instead of
+  a shorter average. **Results change**: for the line 1 to 20 with
+  `window = 4`, the trend at period 3 was 2.5 and is now 3.
+
+* `ik_core()` leaves out items with a missing price change, with one
+  warning, in every method. **Results change**: the weighted median used
+  to count their weight (0.0023 with Food missing in the first sample
+  month, now -0.0005), and the other methods gave `NA`.
+
+* `ik_core(method = "weighted_median")` averages the two middle items when
+  the cumulative weight is exactly one half. Rounding error used to decide
+  between them. **Results change** in 14 of the 120 sample months: December
+  2016 was 0.00379 and is now 0.00360.
+
+* `ik_sticky_flexible()` gives `NA`, not 0, for a group with no items in a
+  period. **Results change** in those periods.
+
+* `ik_diffusion()` has a `frequency` argument for `threshold = "target"`.
+  The annual target was always turned into a monthly rate, so annual
+  changes of 0.5, 1, 1.5 and 5% against 2% gave an index of 1. With
+  `frequency = "annual"` it is 0.25. The default is still monthly.
+
+* `ik_phillips()` accepts `lags = 0`, which gives the expectations-augmented
+  curve without lagged inflation. The help page now says that, with the
+  same lags, `"expectations_augmented"` and `"hybrid"` are the same
+  regression.
+
+* `ik_phillips()` accepts `robust_se` in upper or lower case and stops on
+  anything it does not know. `"hac"` used to give OLS standard errors.
+
+* The `ik_phillips()` chart draws the reported slope. It drew the slope of
+  a separate two-variable fit (-0.2373 against a reported -0.1475 on the
+  sample data).
+
+* The `ik_decompose()` chart draws negative contributions below zero. They
+  were drawn as positive bars. The chart also accepts dates that are text
+  or numbers.
+
+* `ik_decompose()` warns when weights do not sum to 1, as `ik_core()` does,
+  because contributions are then not weight times price change. The help
+  page says so too.
+
+* `date_col` and `item_col` work with any column name. Any name other than
+  "date" and "item" gave an error.
+
+* Missing weights, data with no rows, a negative `lambda`, and constant
+  forecasts or errors in `ik_forecast_eval()` give a clear error.
+
+* Help and README: `ik_trend()` gives the monthly lambda of Ravn and Uhlig
+  (2002), 129600, beside the default of 14400; `ik_breakeven()` says that
+  yields are in per cent; the README no longer calls the quarterly sample
+  data monthly or says that `ons::ons_cpi()` returns components.
+
+## Earlier changes
+
 * `ik_trend(method = "beveridge_nelson")` now returns the Beveridge-Nelson
   trend. The expected future change is a function of the last `p` demeaned
   differences, but the state vector held the AR residuals. With an AR(1) in

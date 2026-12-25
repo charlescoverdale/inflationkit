@@ -86,7 +86,7 @@ test_that("weight normalization: weights summing to 2 give same headline as weig
     stringsAsFactors = FALSE
   )
   decomp1 <- ik_decompose(df1)
-  decomp2 <- ik_decompose(df2)
+  expect_warning(decomp2 <- ik_decompose(df2), "Weights do not sum to 1")
   expect_equal(
     decomp1$headline$headline_inflation,
     decomp2$headline$headline_inflation,

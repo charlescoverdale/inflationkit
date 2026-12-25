@@ -13,13 +13,19 @@
 #' @param lambda Numeric or `NULL`. Smoothing parameter for the HP filter. If
 #'   `NULL`, defaults based on `frequency`: 6.25 for annual, 1600 for
 #'   quarterly (Hodrick and Prescott, 1997), or 14400 for monthly
-#'   (Backus and Kehoe, 1992).
+#'   (Backus and Kehoe, 1992). The annual value follows Ravn and Uhlig (2002),
+#'   whose rule gives 129600 for monthly data: set `lambda = 129600` for a
+#'   monthly trend as smooth as the quarterly and annual defaults.
 #' @param window Integer or `NULL`. Window size for the moving average method.
-#'   Defaults to 4 for quarterly, 12 for monthly, or 3 for annual.
+#'   Defaults to 4 for quarterly, 12 for monthly, or 3 for annual. An even
+#'   window covers `window + 1` periods, with half weight on the first and last,
+#'   so that it is centred (a 2 x 4 average for quarterly data).
 #'
 #' @return An S3 object of class `"ik_trend"` with elements:
 #' \describe{
-#'   \item{trend}{Numeric vector. The estimated trend component.}
+#'   \item{trend}{Numeric vector. The estimated trend component. `NA` at the
+#'     start for `"beveridge_nelson"`, and at both ends for
+#'     `"moving_average"`, where the window does not fit.}
 #'   \item{cycle}{Numeric vector. The cyclical component (original minus
 #'     trend).}
 #'   \item{method}{Character. The method used.}
@@ -97,6 +103,9 @@ ik_trend <- function(x,
   }
 
   validate_scalar(lambda, "lambda")
+  if (lambda < 0) {
+    cli_abort("{.arg lambda} must not be negative.")
+  }
 
   # Build second-difference matrix K (n-2 x n)
   K <- matrix(0, nrow = n - 2L, ncol = n)
@@ -127,7 +136,7 @@ ik_trend <- function(x,
   n_dx <- length(dx)
 
   # Step 2: Fit AR(p) to first differences (select p by BIC)
-  p <- .select_ar_order(dx, max_order = min(12L, n_dx - 3L), ic = "bic")
+  p <- .select_ar_order(dx, max_order = .cap_ar_order(n_dx), ic = "bic")
 
   if (p == 0L) {
     # No dynamics in differences: trend is a random walk, cycle is zero
@@ -230,22 +239,20 @@ ik_trend <- function(x,
 
   validate_positive_integer(window, "window")
 
-  if (window > n) {
-    cli_abort("{.arg window} ({window}) cannot exceed series length ({n}).")
+  # An even window has no middle period, so use one more with half weights
+  # at the ends (the average of the two windows either side)
+  weights <- if (window %% 2 == 0) {
+    c(0.5, rep(1, window - 1), 0.5) / window
+  } else {
+    rep(1 / window, window)
+  }
+  if (length(weights) > n) {
+    cli_abort(
+      "{.arg window} = {window} needs at least {length(weights)} observations, not {n}."
+    )
   }
 
-  trend <- rep(NA_real_, n)
-  half <- floor(window / 2)
-
-  for (t in seq_len(n)) {
-    lo <- max(1L, t - half)
-    hi <- min(n, t + half)
-    # For even windows, adjust to keep it centred
-    if (window %% 2 == 0L) {
-      hi <- min(n, t + half - 1L)
-    }
-    trend[t] <- mean(x[lo:hi])
-  }
+  trend <- as.numeric(stats::filter(x, weights, sides = 2))
 
   list(trend = trend, lambda = NULL, window = window, alpha = NULL)
 }

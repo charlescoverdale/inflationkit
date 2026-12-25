@@ -61,6 +61,17 @@ Estimates core (underlying) inflation using one of three standard methods:
 trimmed mean, weighted median, or exclusion-based. These measures aim to
 strip out transitory price movements and reveal the persistent trend.
 }
+\details{
+Items with a missing price change are left out of that period, with a
+warning, and the remaining weights are rescaled. This applies to every method
+and to the headline.
+
+The weighted median is the price change at which the cumulative weight
+passes one half. If it equals one half exactly after some item, the median is
+the average of that item and the next, as for an ordinary median. This is the
+limit of the trimmed mean as the trim approaches 50\% (Bryan, Cecchetti and
+Wiggins, 1997).
+}
 \examples{
 data <- ik_sample_data("components")
 
@@ -82,4 +93,7 @@ Measure of Inflation." NBER Working Paper No. 4505.
 
 Bryan, M. F. and Cecchetti, S. G. (1994). "Measuring Core Inflation." In
 Monetary Policy, University of Chicago Press.
+
+Bryan, M. F., Cecchetti, S. G. and Wiggins, R. L. (1997). "Efficient
+Inflation Estimation." NBER Working Paper No. 6183.
 }

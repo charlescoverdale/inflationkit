@@ -7,7 +7,8 @@
 ik_breakeven(nominal_yield, real_yield, maturity = NULL)
 }
 \arguments{
-\item{nominal_yield}{Numeric vector. Nominal bond yields.}
+\item{nominal_yield}{Numeric vector. Nominal bond yields in per cent (\code{4.5}
+for 4.5\%, not \code{0.045}), as the printed output and the chart label them.}
 
 \item{real_yield}{Numeric vector. Real (inflation-linked) bond yields, same
 length as \code{nominal_yield}.}

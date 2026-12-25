@@ -4,6 +4,15 @@
 #' (output gap or unemployment rate). Supports traditional, expectations-
 #' augmented, and hybrid specifications.
 #'
+#' Every type regresses inflation on slack and `lags` lags of inflation;
+#' `"expectations_augmented"` and `"hybrid"` add expectations. With the same
+#' number of lags those two are therefore the same regression. For the
+#' expectations-augmented curve of Friedman (1968) and Phelps (1967), which has
+#' no lagged inflation, set `lags = 0`. A hybrid curve needs at least one lag.
+#'
+#' The line drawn by `plot()` has the reported slope, with the other terms held
+#' at their means.
+#'
 #' @param inflation Numeric vector. Inflation rate series.
 #' @param slack Numeric vector. Slack measure (output gap or unemployment rate),
 #'   same length as `inflation`.
@@ -13,12 +22,13 @@
 #' @param type Character. Phillips curve specification: `"traditional"`,
 #'   `"expectations_augmented"`, or `"hybrid"`.
 #' @param lags Integer. Number of lagged inflation terms to include. Default
-#'   `4`.
+#'   `4`. `0` leaves them out, and is not allowed for `"hybrid"`.
 #' @param robust_se Logical or character. If `FALSE`, use OLS standard errors.
 #'   If `TRUE` or `"HC1"`, compute HC1 heteroskedasticity-robust standard
 #'   errors. If `"HAC"`, compute Newey-West heteroskedasticity and
 #'   autocorrelation consistent standard errors with automatic bandwidth
-#'   selection (Newey and West, 1994). Default `FALSE`.
+#'   selection (Newey and West, 1994). Upper or lower case; any other value is
+#'   an error. Default `FALSE`.
 #'
 #' @return An S3 object of class `"ik_phillips"` with elements:
 #' \describe{
@@ -31,6 +41,13 @@
 #'   \item{n_obs}{Integer. Number of observations used.}
 #'   \item{residuals}{Numeric vector. Regression residuals.}
 #' }
+#'
+#' @references
+#' Friedman, M. (1968). "The Role of Monetary Policy." American Economic
+#' Review, 58(1), 1-17.
+#'
+#' Phelps, E. S. (1967). "Phillips Curves, Expectations of Inflation and
+#' Optimal Unemployment over Time." Economica, 34(135), 254-281.
 #'
 #' @export
 #' @examples
@@ -46,6 +63,7 @@ ik_phillips <- function(inflation,
                         lags = 4L,
                         robust_se = FALSE) {
   type <- match.arg(type)
+  robust_se <- .match_robust_se(robust_se)
   validate_numeric_vector(inflation, "inflation")
   validate_numeric_vector(slack, "slack")
 
@@ -67,7 +85,13 @@ ik_phillips <- function(inflation,
     }
   }
 
-  validate_positive_integer(lags, "lags")
+  if (identical(as.numeric(lags), 0)) {
+    if (type == "hybrid") {
+      cli_abort("{.arg lags} must be at least 1 for type {.val hybrid}.")
+    }
+  } else {
+    validate_positive_integer(lags, "lags")
+  }
   n <- length(inflation)
 
   if (n <= lags + 2L) {
@@ -84,7 +108,7 @@ ik_phillips <- function(inflation,
   for (j in seq_len(lags)) {
     lag_mat[, j] <- inflation[(start - j):(n - j)]
   }
-  colnames(lag_mat) <- paste0("inflation_lag", seq_len(lags))
+  colnames(lag_mat) <- sprintf("inflation_lag%d", seq_len(lags))
 
   # Slack (contemporaneous)
   slack_vec <- slack[start:n]
@@ -97,10 +121,7 @@ ik_phillips <- function(inflation,
     formula_str <- paste0(formula_str, " + inflation_lag", j)
   }
 
-  if (type == "expectations_augmented") {
-    reg_data$expectations <- expectations[start:n]
-    formula_str <- paste0(formula_str, " + expectations")
-  } else if (type == "hybrid") {
+  if (type %in% c("expectations_augmented", "hybrid")) {
     reg_data$expectations <- expectations[start:n]
     formula_str <- paste0(formula_str, " + expectations")
   }
@@ -109,11 +130,6 @@ ik_phillips <- function(inflation,
   summ <- summary(fit)
 
   # Standard errors
-  # Backward compatibility: TRUE maps to "HC1"
-  if (is.logical(robust_se)) {
-    robust_se <- if (robust_se) "HC1" else FALSE
-  }
-
   if (identical(robust_se, "HC1")) {
     se <- .hc1_se(fit)
     coefs <- coef(fit)
@@ -146,6 +162,22 @@ ik_phillips <- function(inflation,
       .inflation = y
     ),
     class = "ik_phillips"
+  )
+}
+
+#' Turn the robust_se argument into FALSE, "HC1" or "HAC"
+#' @noRd
+.match_robust_se <- function(robust_se) {
+  if (isFALSE(robust_se)) return(FALSE)
+  # TRUE has always meant HC1
+  if (isTRUE(robust_se)) return("HC1")
+  if (is.character(robust_se) && length(robust_se) == 1L &&
+      toupper(robust_se) %in% c("HC1", "HAC")) {
+    return(toupper(robust_se))
+  }
+  # An unknown name must not fall back to OLS standard errors
+  cli_abort(
+    "{.arg robust_se} must be {.code TRUE}, {.code FALSE}, {.val HC1} or {.val HAC}, not {.val {robust_se}}."
   )
 }
 
@@ -246,9 +278,13 @@ plot.ik_phillips <- function(x, ...) {
     ...
   )
 
-  # Fitted line (bivariate for display)
-  fit_simple <- lm(inflation ~ slack)
-  abline(fit_simple, col = "#B2182B", lwd = 2)
+  # The reported slope, not a two-variable fit. OLS passes through the means
+  abline(
+    a = mean(inflation) - x$slope_estimate * mean(slack),
+    b = x$slope_estimate,
+    col = "#B2182B",
+    lwd = 2
+  )
   grid(col = "grey90")
 
   invisible(x)

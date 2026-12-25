@@ -182,6 +182,9 @@ ik_forecast_eval <- function(actual,
 .test_bias <- function(actual, forecast, horizon = 1L, vcov_fun = NULL) {
   fit <- lm(actual ~ forecast)
   coefs <- coef(fit)
+  if (anyNA(coefs)) {
+    cli_abort("{.arg forecast} is constant, so the bias test is undefined.")
+  }
   vc <- .fe_vcov(fit, horizon, vcov_fun)
 
   alpha <- unname(coefs[1])
@@ -228,6 +231,9 @@ ik_forecast_eval <- function(actual,
   e_lag <- errors[1:(n - horizon)]
 
   fit <- lm(e_t ~ e_lag)
+  if (anyNA(coef(fit))) {
+    cli_abort("Forecast errors are constant, so the efficiency test is undefined.")
+  }
   vc <- .fe_vcov(fit, horizon, vcov_fun)
   gamma <- unname(coef(fit)[2])
   t_stat <- gamma / sqrt(vc$V[2, 2])
