@@ -1,4 +1,4 @@
-\begin{thebibliography}{19}
+\begin{thebibliography}{20}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -21,6 +21,11 @@ M.~Bils and P.~J. Klenow.
 M.~F. Bryan and S.~G. Cecchetti.
 \newblock Measuring core inflation.
 \newblock In N.~G. Mankiw, editor, \emph{Monetary Policy}, pages 195--219. University of Chicago Press, Chicago, 1994.
+
+\bibitem[Bryan and Meyer(2010)]{bryan2010some}
+M.~F. Bryan and B.~Meyer.
+\newblock Are some prices in the {CPI} more forward looking than others? {W}e think so.
+\newblock Economic Commentary 2010-02, Federal Reserve Bank of Cleveland, 2010.
 
 \bibitem[Coibion and Gorodnichenko(2015)]{coibion2015information}
 O.~Coibion and Y.~Gorodnichenko.

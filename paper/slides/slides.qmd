@@ -57,13 +57,13 @@ evaluation. inflationkit unifies them. 30 seconds.
 
 ::: notes
 Four distinct stakeholder groups, four routine use cases. Point at the
-2021-2023 episode: every central bank ran exactly this playbook. 60 seconds.
+2021-2023 episode. 60 seconds.
 :::
 
 
 ## What is already out there
 
-- **`Inflation`** (CRAN): four core measures only, no decomposition, persistence, Phillips curves, or forecast evaluation; unmaintained since 2017\footnote{\scriptsize Iturbide \& Tovar (2017), \textit{Inflation: Core Inflation}, R package v1.4.}
+- **`Inflation`** (CRAN): four core measures only, no decomposition, persistence, Phillips curves, or forecast evaluation; unmaintained since 2017\footnote{\scriptsize Ferreira, Marcolino, Speranza \& Teixeira (2017), \textit{Inflation: Core Inflation}, R package v0.1.0.}
 - **Spreadsheet workbooks**: every applied team has its own; no version control, no testing, no citation
 - **Bespoke scripts**: persistence and Phillips curve code is rewritten in every paper
 - **Proprietary platforms** (Haver, Bloomberg): closed source, no transparency, no reproducibility
@@ -86,7 +86,7 @@ covers. The gap is breadth and currency, not quality. 45 seconds.
 
 \vspace{0.5em}
 
-Methods follow @bryan1994measuring (core), @pivetta2007persistence (persistence), @stock2007why (trend), @mincer1969evaluation (forecast eval)\footnote{\scriptsize Bryan \& Cecchetti (1994), \textit{Measuring core inflation}, NBER WP 4303.}.
+Methods follow Bryan and Cecchetti (1994) (core), Pivetta and Reis (2007) (persistence), Stock and Watson (2007) (trend), Mincer and Zarnowitz (1969) (forecast eval)\footnote{\scriptsize Bryan \& Cecchetti (1994), \textit{Measuring core inflation}, NBER WP 4303.}.
 
 ::: notes
 Three bullets, three selling points. Pure-computation design lets users
@@ -247,7 +247,7 @@ ment for serially-correlated residuals. 60 seconds.
 
 **Question.** *Was the 2021-2023 spike a relative-price shock or a regime shift in trend inflation?*
 
-**Why this case.** Largest test of inflation targeting in three decades. Every central bank ran exactly this diagnostic sequence in real time\footnote{\scriptsize Reis (2022), \textit{The burst of high inflation}, NBER WP 30616. Shapiro (2022), \textit{Decomposing supply and demand driven inflation}, FRBSF WP.}.
+**Why this case.** The highest US inflation in four decades\footnote{\scriptsize Reis (2022), \textit{The burst of high inflation in 2021--22}, BIS Working Paper 1060. Shapiro (2022), \textit{Decomposing supply and demand driven inflation}, FRBSF WP.}.
 
 ::: notes
 Setup slide. No results. Name the data, the period, the question. Point
@@ -286,7 +286,7 @@ Pause before moving on.
 
 \vspace{-0.5em}
 
-{\footnotesize\itshape Realised inflation against an AR(1)-with-drift forecast, 120 months synthetic data. Slope below unity, intercept off zero: under-reaction and bias. \texttt{ik\_forecast\_eval()} returns the test statistic and joint $p$-value.}
+{\footnotesize\itshape Realised inflation against an AR(1)-with-drift forecast, 120 months synthetic data. Slope above one, intercept below zero: the forecast reacts too little. \texttt{ik\_forecast\_eval()} returns the test statistic and joint $p$-value.}
 ```
 
 ::: notes
@@ -299,7 +299,7 @@ the standard pre-commitment test before publishing any forecast. 60 seconds.
 
 ## What inflationkit does not yet do
 
-- **Single-equation OLS only**: no IV, no GMM, no @hazell2022slope cross-sectional design
+- **Single-equation OLS only**: no IV, no GMM, no Hazell et al. (2022) cross-sectional design
 - **No bundled price data**: pure computation; data still comes from ONS, Eurostat, BLS, ABS
 - **No regional decomposition**: the package operates at the country level
 - **No DSGE-style structural inference**: that is the job of `dynare4r` or bespoke Stan code

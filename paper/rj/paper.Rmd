@@ -74,11 +74,11 @@ month for supply-side reasons (weather, OPEC decisions, harvest
 failures) that carry little information about the underlying
 inflation trend. @bryan1994measuring introduced the programme of
 "core" measures that discard tail observations or downweight
-high-variance components. They showed that a trimmed-mean CPI
-produces a measure more closely correlated with future inflation than
-either headline or the conventional ex-food-and-energy exclusion
-index. The Federal Reserve Bank of Cleveland has published a
-trimmed-mean CPI on exactly this basis for three decades.
+high-variance components. Of the three they
+compared (excluding food and energy, a trimmed mean, and the weighted
+median), the median gave the most accurate forecasts of future inflation.
+The Federal Reserve Bank of Cleveland publishes a median CPI and a
+trimmed-mean CPI.
 
 **Component contributions are structurally informative.**
 Decomposing headline inflation into the weighted price change of each
@@ -89,28 +89,26 @@ spike driven by energy is a relative-price shock; one driven by
 services and housing is evidence of excess demand.
 
 **Prices differ in how often they are adjusted.** @bils2004some
-classified US CPI components by the median frequency of price change,
-and showed that a distinction between "sticky" and "flexible" prices
-yields a cleaner read of monetary-policy transmission than core
-inflation does. Prices that change seldom have, by definition, a
-longer horizon for incorporating information; their inflation rate
-tracks expectations.
+measured how often prices change in 350 categories of US consumer
+spending, and found wide differences. @bryan2010some used those
+frequencies to split the CPI into sticky and flexible prices, and found
+that flexible prices respond more to slack in the economy while sticky
+prices appear more forward looking.
 
 **Inflation has its own dynamics.** The sum of autoregressive
-coefficients estimated on the inflation series, popularised as a
-persistence statistic in the monetary economics literature by
-@pivetta2007persistence, measures how quickly inflation reverts to
+coefficients estimated on the inflation series, one of the
+measures of persistence in @pivetta2007persistence, shows how quickly inflation reverts to
 its mean. A sum near one implies near-permanent deviations: a 1 per
-cent shock today is mostly still there in twenty-four months. A sum
-of 0.5 implies a half-life of roughly ten months. This single
+cent shock today is mostly still there in twenty-four months. If one lag
+is enough, a sum of 0.9 implies a half-life of about six and a half months,
+and a sum of 0.5 a half-life of one month. This single
 statistic captures a critical part of the policy problem.
 
 **Persistence is partly an artefact of a drifting trend.**
-@stock2007why show that US inflation persistence, measured by the
-first-order autocorrelation of the series, is high in part because
-the local mean has drifted over time: once inflation is decomposed
-into a stochastic-volatility trend and a stationary gap, the gap is
-close to white noise. The implication is that a persistence
+@stock2007why find that US
+inflation is well described by a trend that follows a random walk plus a
+transitory part with no serial correlation, where the variances of both
+change over time. The implication is that a persistence
 statistic estimated on unfiltered headline inflation overstates the
 propagation of idiosyncratic shocks. A user of the package should
 pair \code{ik\_persistence()} with \code{ik\_trend()}, running the
@@ -120,10 +118,9 @@ visibly non-stationary.
 **Inflation responds to slack and to expectations.** The traditional
 Phillips curve [@phillips1958relation] posits a trade-off between
 inflation and unemployment; @phelps1967phillips and
-@friedman1968role showed that in the long run only unexpected
-inflation affects activity, so the relevant specification is a New
-Keynesian hybrid Phillips curve with a lagged inflation term and a
-forward-looking expectations term.
+@friedman1968role argued that only unexpected inflation affects activity,
+so that the trade-off disappears once expectations adjust. The hybrid form
+adds lagged inflation to a forward-looking expectations term.
 
 **The Phillips curve slope is weakly identified in aggregate US data.**
 @mavroeidis2014empirical survey the empirical literature and
@@ -148,9 +145,9 @@ between two competing forecasts. These three diagnostics together are
 the usual pre-commitment for any published inflation forecast, and
 @faust2013forecasting review their application in the inflation
 context. Nordhaus-style efficiency tests have received renewed
-attention following @coibion2015information, who interpret
-predictable forecast revisions as evidence of information rigidities
-in expectation formation.
+attention following @coibion2015information, who read
+forecast errors that can be predicted from past forecast revisions as
+evidence of information rigidities.
 
 **Trend inflation is unobserved.** Central banks target core or trend
 inflation, not headline, but "trend" is a latent state. The
@@ -254,12 +251,12 @@ positive skew in the cross-section of monthly price changes. Figure
 \label{fig:core}
 \end{figure}
 
-\code{ik\_sticky\_flexible(data, sticky\_items)} partitions the
-component set into sticky and flexible groups, following
-@bils2004some, and returns the sticky-component and flexible-component
-inflation series separately. The argument \code{sticky\_items}
-accepts either a user-supplied vector or defaults based on the
-Atlanta Fed's published sticky-price index composition.
+\code{ik\_sticky\_flexible(data, classification)} partitions the
+component set into sticky and flexible groups, in the spirit of
+@bryan2010some, and returns the sticky-component and flexible-component
+inflation series separately. The argument \code{classification}
+is a named
+logical vector supplied by the user, or a data frame.
 
 ## Persistence, diffusion, and Phillips curves
 
@@ -309,11 +306,9 @@ from a noisy inflation series. Four methods are available.
 Hodrick-Prescott is the default; the smoothing parameter $\lambda$
 can be specified explicitly or left to a frequency-based default:
 6.25 for annual, 1600 for quarterly following
-@hodrick1997postwar, or 14400 for monthly following common practice
-at central-bank research departments. Users who prefer the
-@ravn2002adjusting cross-frequency adjustment formula ($\lambda$
-quadrupling with the power of four in observation frequency)
-can pass $\lambda = 129600$ directly.
+@hodrick1997postwar, or 14400 for monthly, the other common choice. Users who prefer the rule
+of @ravn2002adjusting, in which $\lambda$ rises with the fourth power of the
+frequency of observation, can pass $\lambda = 129600$ directly.
 Beveridge-Nelson derives the trend analytically from a fitted ARIMA
 model, so the decomposition is grounded in the estimated time-series
 structure rather than a tuning parameter. Exponential smoothing and
@@ -364,7 +359,7 @@ headline series shown for reference. All four core measures have
 lower standard deviations than headline (by construction) and lower
 pandemic peaks; the distribution-based measures (trimmed mean and
 weighted median) attenuate the peak more than the fixed-exclusion
-rule does, consistent with the findings of @bryan1994measuring.
+rule does.
 
 \begin{table}[tbp]
 \centering
@@ -404,9 +399,8 @@ cent in core, and the Hodrick-Prescott trend extracted by
 \code{ik\_trend()} captures the regime shift. Running
 \code{ik\_persistence()} on the year-over-year series with
 BIC-selected lag length returns a sum-of-AR statistic close to 0.97,
-consistent with the high-persistence reading
-@stock2007why flag when inflation is not first decomposed into a
-trend-plus-gap model.
+as expected of a series
+whose trend moves [@stock2007why].
 
 \begin{figure}[tbp]
 \centering
