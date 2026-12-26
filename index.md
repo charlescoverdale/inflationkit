@@ -326,7 +326,7 @@ transport <- fred_series("CPITRNSL")  # Transportation
 |----|----|
 | [`ik_decompose()`](https://charlescoverdale.github.io/inflationkit/reference/ik_decompose.md) | Weighted contributions of CPI components to headline inflation |
 | [`ik_core()`](https://charlescoverdale.github.io/inflationkit/reference/ik_core.md) | Core inflation (trimmed mean, weighted median, exclusion, asymmetric trim) |
-| [`ik_sticky_flexible()`](https://charlescoverdale.github.io/inflationkit/reference/ik_sticky_flexible.md) | Sticky vs flexible price decomposition (Atlanta Fed methodology) |
+| [`ik_sticky_flexible()`](https://charlescoverdale.github.io/inflationkit/reference/ik_sticky_flexible.md) | Sticky vs flexible price decomposition, on a split you supply |
 | [`ik_persistence()`](https://charlescoverdale.github.io/inflationkit/reference/ik_persistence.md) | Inflation persistence (sum of AR coefficients, half-life, largest root) |
 | [`ik_diffusion()`](https://charlescoverdale.github.io/inflationkit/reference/ik_diffusion.md) | Diffusion index (fraction of items with rising prices) |
 | [`ik_phillips()`](https://charlescoverdale.github.io/inflationkit/reference/ik_phillips.md) | Phillips curve estimation (traditional, expectations-augmented, hybrid) |
@@ -351,6 +351,10 @@ The methods implemented in this package are based on:
 - Bils, M. & Klenow, P.J. (2004). “Some Evidence on the Importance of
   Sticky Prices.” *Journal of Political Economy*, 112(5), 947-985.
   [doi:10.1086/422559](https://doi.org/10.1086/422559)
+- Bryan, M.F. & Meyer, B. (2010). “Are Some Prices in the CPI More
+  Forward Looking Than Others? We Think So.” Federal Reserve Bank of
+  Cleveland, *Economic Commentary* 2010-02.
+  [doi:10.26509/frbc-ec-201002](https://doi.org/10.26509/frbc-ec-201002)
 - Marques, C.R. (2004). “Inflation Persistence: Facts or Artefacts?” ECB
   Working Paper No. 371.
 - Beveridge, S. & Nelson, C.R. (1981). “A New Approach to Decomposition

@@ -2,8 +2,10 @@
 
 Splits CPI components into sticky-price and flexible-price categories
 based on a user-provided classification, then computes separate weighted
-inflation measures for each group. This follows the Atlanta Fed
-methodology.
+inflation measures for each group. Bryan and Meyer (2010) split the US
+CPI this way, using the frequencies of price change in Bils and Klenow
+(2004), and the Atlanta Fed publishes the result as its sticky-price
+CPI. Here the split is yours to choose.
 
 ## Usage
 
@@ -64,6 +66,11 @@ An S3 object of class `"ik_sticky_flex"` with elements:
 
 Bils, M. and Klenow, P. J. (2004). "Some Evidence on the Importance of
 Sticky Prices." Journal of Political Economy, 112(5), 947-985.
+
+Bryan, M. F. and Meyer, B. (2010). "Are Some Prices in the CPI More
+Forward Looking Than Others? We Think So." Federal Reserve Bank of
+Cleveland, Economic Commentary 2010-02.
+[doi:10.26509/frbc-ec-201002](https://doi.org/10.26509/frbc-ec-201002)
 
 ## Examples
 

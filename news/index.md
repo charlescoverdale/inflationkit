@@ -138,6 +138,14 @@ calculations.
   withdrawn from charlescoverdale.github.io on 5 December 2026 and now
   returns HTTP 404.
 
+### Corrected claims about sources
+
+- The help for
+  [`ik_sticky_flexible()`](https://charlescoverdale.github.io/inflationkit/reference/ik_sticky_flexible.md)
+  said that it follows the Atlanta Fed’s method. The split of the CPI
+  into sticky and flexible prices is Bryan and Meyer’s (2010), which the
+  Atlanta Fed publishes; the function uses whatever split you supply.
+
 ## inflationkit 0.1.1
 
 CRAN release: 2026-11-01
