@@ -56,7 +56,8 @@ more than half of items are experiencing above-threshold price increases.</p>
 <span>  date_col <span class="op">=</span> <span class="st">"date"</span>,</span>
 <span>  item_col <span class="op">=</span> <span class="st">"item"</span>,</span>
 <span>  change_col <span class="op">=</span> <span class="st">"price_change"</span>,</span>
-<span>  weight_col <span class="op">=</span> <span class="st">"weight"</span></span>
+<span>  weight_col <span class="op">=</span> <span class="st">"weight"</span>,</span>
+<span>  frequency <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"monthly"</span>, <span class="st">"quarterly"</span>, <span class="st">"annual"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -71,7 +72,7 @@ more than half of items are experiencing above-threshold price increases.</p>
 <dt id="arg-threshold">threshold<a class="anchor" aria-label="anchor" href="#arg-threshold"></a></dt>
 <dd><p>Character. The threshold rule: <code>"zero"</code> (price_change &gt; 0),
 <code>"mean"</code> (above the cross-sectional mean), or <code>"target"</code> (above an
-annualised target rate).</p></dd>
+annualised target rate, converted to the period set by <code>frequency</code>).</p></dd>
 
 
 <dt id="arg-target">target<a class="anchor" aria-label="anchor" href="#arg-target"></a></dt>
@@ -100,6 +101,13 @@ If <code>FALSE</code>, compute the simple (unweighted) fraction.</p></dd>
 
 <dt id="arg-weight-col">weight_col<a class="anchor" aria-label="anchor" href="#arg-weight-col"></a></dt>
 <dd><p>Character. Name of the weight column. Default <code>"weight"</code>.</p></dd>
+
+
+<dt id="arg-frequency">frequency<a class="anchor" aria-label="anchor" href="#arg-frequency"></a></dt>
+<dd><p>Character. The period each price change covers:
+<code>"monthly"</code> (default), <code>"quarterly"</code>, or <code>"annual"</code>. Only used with
+<code>threshold = "target"</code>. Use <code>"annual"</code> for 12-month changes, even if they
+are published every month.</p></dd>
 
 </dl></div>
     <div class="section level2">

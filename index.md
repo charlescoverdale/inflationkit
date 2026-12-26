@@ -258,7 +258,7 @@ head(d)
 #>  2015-05-01 Food   0.15     0.004617
 #>  2015-06-01 Food   0.15     0.002576
 
-# Headline data: monthly inflation + unemployment
+# Headline data: quarterly inflation + unemployment
 h <- ik_sample_data("headline")
 head(h)
 #>        date inflation output_gap unemployment
@@ -277,9 +277,11 @@ head(h)
 # 1. Install the data package (one time)
 install.packages("ons")
 
-# 2. Download CPI component series
+# 2. Download CPI series
 library(ons)
-cpi <- ons_cpi()   # Returns monthly CPI index by component
+cpi <- ons_cpi(type = "index")   # Headline index only, monthly
+# For components, find each series code with ons_search() and fetch it
+# with ons_get()
 
 # 3. Compute month-on-month price changes and reshape for inflationkit
 library(inflationkit)

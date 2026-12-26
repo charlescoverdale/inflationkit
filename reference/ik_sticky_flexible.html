@@ -91,7 +91,8 @@ If a data.frame, it must have columns <code>item</code> (character) and <code>st
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An S3 object of class <code>"ik_sticky_flex"</code> with elements:</p><dl><dt>result</dt>
-<dd><p>data.frame with columns: date, sticky, flexible, headline.</p></dd>
+<dd><p>data.frame with columns: date, sticky, flexible, headline.
+A group with no items in a period is <code>NA</code>.</p></dd>
 
 <dt>classification</dt>
 <dd><p>Named logical vector mapping items to sticky/flexible.</p></dd>

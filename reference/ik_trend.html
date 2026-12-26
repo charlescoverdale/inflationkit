@@ -77,18 +77,24 @@ exponential smoothing, or centred moving average.</p>
 <dd><p>Numeric or <code>NULL</code>. Smoothing parameter for the HP filter. If
 <code>NULL</code>, defaults based on <code>frequency</code>: 6.25 for annual, 1600 for
 quarterly (Hodrick and Prescott, 1997), or 14400 for monthly
-(Backus and Kehoe, 1992).</p></dd>
+(Backus and Kehoe, 1992). The annual value follows Ravn and Uhlig (2002),
+whose rule gives 129600 for monthly data: set <code>lambda = 129600</code> for a
+monthly trend as smooth as the quarterly and annual defaults.</p></dd>
 
 
 <dt id="arg-window">window<a class="anchor" aria-label="anchor" href="#arg-window"></a></dt>
 <dd><p>Integer or <code>NULL</code>. Window size for the moving average method.
-Defaults to 4 for quarterly, 12 for monthly, or 3 for annual.</p></dd>
+Defaults to 4 for quarterly, 12 for monthly, or 3 for annual. An even
+window covers <code>window + 1</code> periods, with half weight on the first and last,
+so that it is centred (a 2 x 4 average for quarterly data).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An S3 object of class <code>"ik_trend"</code> with elements:</p><dl><dt>trend</dt>
-<dd><p>Numeric vector. The estimated trend component.</p></dd>
+<dd><p>Numeric vector. The estimated trend component. <code>NA</code> at the
+start for <code>"beveridge_nelson"</code>, and at both ends for
+<code>"moving_average"</code>, where the window does not fit.</p></dd>
 
 <dt>cycle</dt>
 <dd><p>Numeric vector. The cyclical component (original minus
@@ -140,8 +146,8 @@ Statistics, 84(2), 371-376.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Trend Inflation</span> <span style="color: #00BBBB;">─────────────────────────────────────────────────────────────</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Method: Moving Average (window = 4)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Mean trend: 1.5298</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Cycle volatility (SD): 0.2118</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Mean trend: 1.5069</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Cycle volatility (SD): 0.2027</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Observations: 80</span>
 </code></pre></div>
     </div>

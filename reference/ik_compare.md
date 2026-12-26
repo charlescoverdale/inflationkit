@@ -50,7 +50,7 @@ print(comp)
 #> ── Summary Statistics ──
 #> 
 #> • Trimmed Mean (8%): mean = 0.27%, SD = 0.00127
-#> • Weighted Median: mean = 0.27%, SD = 0.00159
+#> • Weighted Median: mean = 0.27%, SD = 0.00158
 #> • Exclusion (Food, Transport): mean = 0.26%, SD = 0.0014
 #> • Headline: mean = 0.26%
 plot(comp)

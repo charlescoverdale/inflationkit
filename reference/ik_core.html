@@ -131,11 +131,24 @@ trimmed mean PCE.</p></dd>
 
 </dl></div>
     <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Items with a missing price change are left out of that period, with a
+warning, and the remaining weights are rescaled. This applies to every method
+and to the headline.</p>
+<p>The weighted median is the price change at which the cumulative weight
+passes one half. If it equals one half exactly after some item, the median is
+the average of that item and the next, as for an ordinary median. This is the
+limit of the trimmed mean as the trim approaches 50% (Bryan, Cecchetti and
+Wiggins, 1997).</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Bryan, M. F. and Cecchetti, S. G. (1993). "The Consumer Price Index as a
 Measure of Inflation." NBER Working Paper No. 4505.</p>
 <p>Bryan, M. F. and Cecchetti, S. G. (1994). "Measuring Core Inflation." In
 Monetary Policy, University of Chicago Press.</p>
+<p>Bryan, M. F., Cecchetti, S. G. and Wiggins, R. L. (1997). "Efficient
+Inflation Estimation." NBER Working Paper No. 6183.</p>
     </div>
 
     <div class="section level2">

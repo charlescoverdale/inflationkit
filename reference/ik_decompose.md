@@ -51,6 +51,13 @@ An S3 object of class `"ik_decomposition"` with elements:
 
   data.frame with columns: date, headline_inflation.
 
+## Details
+
+Weights are rescaled to sum to 1 in each period, with a warning if they
+do not already. A partial basket is therefore treated as the whole, and
+the contributions are not `weight * price_change` with the weights you
+gave.
+
 ## Examples
 
 ``` r

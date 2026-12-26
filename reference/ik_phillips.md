@@ -41,7 +41,8 @@ ik_phillips(
 
 - lags:
 
-  Integer. Number of lagged inflation terms to include. Default `4`.
+  Integer. Number of lagged inflation terms to include. Default `4`. `0`
+  leaves them out, and is not allowed for `"hybrid"`.
 
 - robust_se:
 
@@ -49,7 +50,8 @@ ik_phillips(
   or `"HC1"`, compute HC1 heteroskedasticity-robust standard errors. If
   `"HAC"`, compute Newey-West heteroskedasticity and autocorrelation
   consistent standard errors with automatic bandwidth selection (Newey
-  and West, 1994). Default `FALSE`.
+  and West, 1994). Upper or lower case; any other value is an error.
+  Default `FALSE`.
 
 ## Value
 
@@ -86,6 +88,27 @@ An S3 object of class `"ik_phillips"` with elements:
 - residuals:
 
   Numeric vector. Regression residuals.
+
+## Details
+
+Every type regresses inflation on slack and `lags` lags of inflation;
+`"expectations_augmented"` and `"hybrid"` add expectations. With the
+same number of lags those two are therefore the same regression. For the
+expectations-augmented curve of Friedman (1968) and Phelps (1967), which
+has no lagged inflation, set `lags = 0`. A hybrid curve needs at least
+one lag.
+
+The line drawn by
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) has the
+reported slope, with the other terms held at their means.
+
+## References
+
+Friedman, M. (1968). "The Role of Monetary Policy." American Economic
+Review, 58(1), 1-17.
+
+Phelps, E. S. (1967). "Phillips Curves, Expectations of Inflation and
+Optimal Unemployment over Time." Economica, 34(135), 254-281.
 
 ## Examples
 

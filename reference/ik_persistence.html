@@ -69,12 +69,17 @@ root.</p>
 
 <dt id="arg-ar-order">ar_order<a class="anchor" aria-label="anchor" href="#arg-ar-order"></a></dt>
 <dd><p>Integer or <code>NULL</code>. The AR order to fit. If <code>NULL</code>, order is
-selected automatically using the information criterion specified by <code>ic</code>.</p></dd>
+selected automatically using the information criterion specified by <code>ic</code>.
+The fit must leave residual degrees of freedom, so <code>ar_order</code> can be at
+most <code>(length(x) - 2) / 2</code>.</p></dd>
 
 
 <dt id="arg-max-order">max_order<a class="anchor" aria-label="anchor" href="#arg-max-order"></a></dt>
 <dd><p>Integer. Maximum AR order to consider when selecting
-automatically. Default <code>12</code>.</p></dd>
+automatically. Default <code>12</code>, and never more than a fifth of the series
+length: longer searches on short series pick orders that fit noise. Every
+order is compared on the same observations (those left after the first
+<code>max_order</code>), and the chosen order is then refitted on all it can use.</p></dd>
 
 
 <dt id="arg-ic">ic<a class="anchor" aria-label="anchor" href="#arg-ic"></a></dt>

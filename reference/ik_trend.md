@@ -38,12 +38,16 @@ ik_trend(
   Numeric or `NULL`. Smoothing parameter for the HP filter. If `NULL`,
   defaults based on `frequency`: 6.25 for annual, 1600 for quarterly
   (Hodrick and Prescott, 1997), or 14400 for monthly (Backus and Kehoe,
-  1992).
+  1992). The annual value follows Ravn and Uhlig (2002), whose rule
+  gives 129600 for monthly data: set `lambda = 129600` for a monthly
+  trend as smooth as the quarterly and annual defaults.
 
 - window:
 
   Integer or `NULL`. Window size for the moving average method. Defaults
-  to 4 for quarterly, 12 for monthly, or 3 for annual.
+  to 4 for quarterly, 12 for monthly, or 3 for annual. An even window
+  covers `window + 1` periods, with half weight on the first and last,
+  so that it is centred (a 2 x 4 average for quarterly data).
 
 ## Value
 
@@ -51,7 +55,9 @@ An S3 object of class `"ik_trend"` with elements:
 
 - trend:
 
-  Numeric vector. The estimated trend component.
+  Numeric vector. The estimated trend component. `NA` at the start for
+  `"beveridge_nelson"`, and at both ends for `"moving_average"`, where
+  the window does not fit.
 
 - cycle:
 
@@ -107,7 +113,7 @@ print(tr_ma)
 #> 
 #> ── Trend Inflation ─────────────────────────────────────────────────────────────
 #> • Method: Moving Average (window = 4)
-#> • Mean trend: 1.5298
-#> • Cycle volatility (SD): 0.2118
+#> • Mean trend: 1.5069
+#> • Cycle volatility (SD): 0.2027
 #> • Observations: 80
 ```

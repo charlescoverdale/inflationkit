@@ -14,7 +14,8 @@ ik_breakeven(nominal_yield, real_yield, maturity = NULL)
 
 - nominal_yield:
 
-  Numeric vector. Nominal bond yields.
+  Numeric vector. Nominal bond yields in per cent (`4.5` for 4.5%, not
+  `0.045`), as the printed output and the chart label them.
 
 - real_yield:
 

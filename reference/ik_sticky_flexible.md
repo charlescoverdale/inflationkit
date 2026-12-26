@@ -53,7 +53,8 @@ An S3 object of class `"ik_sticky_flex"` with elements:
 
 - result:
 
-  data.frame with columns: date, sticky, flexible, headline.
+  data.frame with columns: date, sticky, flexible, headline. A group
+  with no items in a period is `NA`.
 
 - classification:
 

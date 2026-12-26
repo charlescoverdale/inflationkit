@@ -81,7 +81,7 @@ same length as <code>inflation</code>.</p></dd>
 
 <dt id="arg-lags">lags<a class="anchor" aria-label="anchor" href="#arg-lags"></a></dt>
 <dd><p>Integer. Number of lagged inflation terms to include. Default
-<code>4</code>.</p></dd>
+<code>4</code>. <code>0</code> leaves them out, and is not allowed for <code>"hybrid"</code>.</p></dd>
 
 
 <dt id="arg-robust-se">robust_se<a class="anchor" aria-label="anchor" href="#arg-robust-se"></a></dt>
@@ -89,7 +89,8 @@ same length as <code>inflation</code>.</p></dd>
 If <code>TRUE</code> or <code>"HC1"</code>, compute HC1 heteroskedasticity-robust standard
 errors. If <code>"HAC"</code>, compute Newey-West heteroskedasticity and
 autocorrelation consistent standard errors with automatic bandwidth
-selection (Newey and West, 1994). Default <code>FALSE</code>.</p></dd>
+selection (Newey and West, 1994). Upper or lower case; any other value is
+an error. Default <code>FALSE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -120,6 +121,23 @@ selection (Newey and West, 1994). Default <code>FALSE</code>.</p></dd>
 
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Every type regresses inflation on slack and <code>lags</code> lags of inflation;
+<code>"expectations_augmented"</code> and <code>"hybrid"</code> add expectations. With the same
+number of lags those two are therefore the same regression. For the
+expectations-augmented curve of Friedman (1968) and Phelps (1967), which has
+no lagged inflation, set <code>lags = 0</code>. A hybrid curve needs at least one lag.</p>
+<p>The line drawn by <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> has the reported slope, with the other terms held
+at their means.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Friedman, M. (1968). "The Role of Monetary Policy." American Economic
+Review, 58(1), 1-17.</p>
+<p>Phelps, E. S. (1967). "Phillips Curves, Expectations of Inflation and
+Optimal Unemployment over Time." Economica, 34(135), 254-281.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>

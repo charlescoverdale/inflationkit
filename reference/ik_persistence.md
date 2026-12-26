@@ -29,12 +29,17 @@ ik_persistence(
 - ar_order:
 
   Integer or `NULL`. The AR order to fit. If `NULL`, order is selected
-  automatically using the information criterion specified by `ic`.
+  automatically using the information criterion specified by `ic`. The
+  fit must leave residual degrees of freedom, so `ar_order` can be at
+  most `(length(x) - 2) / 2`.
 
 - max_order:
 
   Integer. Maximum AR order to consider when selecting automatically.
-  Default `12`.
+  Default `12`, and never more than a fifth of the series length: longer
+  searches on short series pick orders that fit noise. Every order is
+  compared on the same observations (those left after the first
+  `max_order`), and the chosen order is then refitted on all it can use.
 
 - ic:
 

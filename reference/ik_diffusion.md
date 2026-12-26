@@ -17,7 +17,8 @@ ik_diffusion(
   date_col = "date",
   item_col = "item",
   change_col = "price_change",
-  weight_col = "weight"
+  weight_col = "weight",
+  frequency = c("monthly", "quarterly", "annual")
 )
 ```
 
@@ -31,7 +32,7 @@ ik_diffusion(
 
   Character. The threshold rule: `"zero"` (price_change \> 0), `"mean"`
   (above the cross-sectional mean), or `"target"` (above an annualised
-  target rate).
+  target rate, converted to the period set by `frequency`).
 
 - target:
 
@@ -58,6 +59,13 @@ ik_diffusion(
 - weight_col:
 
   Character. Name of the weight column. Default `"weight"`.
+
+- frequency:
+
+  Character. The period each price change covers: `"monthly"` (default),
+  `"quarterly"`, or `"annual"`. Only used with `threshold = "target"`.
+  Use `"annual"` for 12-month changes, even if they are published every
+  month.
 
 ## Value
 
