@@ -129,6 +129,10 @@ calculations.
 
 ### Input that is now refused or reported
 
+- `rlang` is now installed with the package. On a computer without it,
+  every error message was replaced by “there is no package called
+  ‘rlang’”.
+
 - [`ik_phillips()`](https://charlescoverdale.github.io/inflationkit/reference/ik_phillips.md)
   stops when there are too few observations to estimate the curve, or
   when a term does not vary. With the default 4 lags, 7 to 10
