@@ -18,7 +18,8 @@ ik_core(
 )
 }
 \arguments{
-\item{data}{A data.frame containing component-level inflation data.}
+\item{data}{A data.frame containing component-level inflation data: one row
+per item and period, with price changes as proportions (\code{0.003} for 0.3\%).}
 
 \item{method}{Character. One of \code{"trimmed_mean"}, \code{"weighted_median"},
 \code{"exclusion"}, or \code{"asymmetric_trim"}.}
@@ -36,7 +37,8 @@ trimmed mean PCE.}
 
 \item{exclude}{Character vector. Items to exclude (for \code{"exclusion"} only).}
 
-\item{date_col}{Character. Name of the date column. Default \code{"date"}.}
+\item{date_col}{Character. Name of the date column. Default \code{"date"}. Use
+\code{Date} values, or text or numbers that sort in time order (\code{"2015-01"}).}
 
 \item{item_col}{Character. Name of the item/component column. Default
 \code{"item"}.}
@@ -51,15 +53,22 @@ An S3 object of class \code{"ik_core"} with elements:
 \describe{
 \item{core}{data.frame with columns: date, core_inflation.}
 \item{method}{Character. The method used.}
-\item{trim}{Numeric. The trim fraction (if applicable).}
-\item{exclude}{Character vector. Excluded items (if applicable).}
+\item{trim}{Numeric. The trim fraction (\code{NULL} unless the method is
+\code{"trimmed_mean"}).}
+\item{trim_lower, trim_upper}{Numeric. The two trim fractions (\code{NULL}
+unless the method is \code{"asymmetric_trim"}).}
+\item{exclude}{Character vector. Excluded items (\code{NULL} unless the method
+is \code{"exclusion"}).}
 \item{headline}{data.frame with columns: date, headline.}
 }
 }
 \description{
-Estimates core (underlying) inflation using one of three standard methods:
-trimmed mean, weighted median, or exclusion-based. These measures aim to
-strip out transitory price movements and reveal the persistent trend.
+Estimates core (underlying) inflation with one of four methods: trimmed mean,
+weighted median, exclusion, or asymmetric trim. These measures aim to strip
+out transitory price movements and reveal the persistent trend. The trimmed
+mean, the weighted median and the asymmetric trim let each period's
+distribution decide what to leave out. Exclusion drops the same items every
+period.
 }
 \details{
 Items with a missing price change are left out of that period, with a

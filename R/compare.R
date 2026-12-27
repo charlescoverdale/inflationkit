@@ -56,6 +56,15 @@ ik_compare <- function(..., labels = NULL) {
     )
   }
 
+  same <- vapply(measures, function(m) {
+    identical(as.character(m$core$date), as.character(measures[[1L]]$core$date))
+  }, logical(1))
+  if (!all(same)) {
+    cli_warn(
+      "The measures cover different periods, so their averages are not like for like."
+    )
+  }
+
   structure(
     list(
       measures = measures,
@@ -91,53 +100,37 @@ print.ik_comparison <- function(x, ...) {
 
 #' @export
 plot.ik_comparison <- function(x, ...) {
-  old_par <- par(no.readonly = TRUE)
-  on.exit(par(old_par))
-
   n_measures <- length(x$measures)
-
-  # Collect all values for ylim
-  all_vals <- unlist(lapply(x$measures, function(m) m$core$core_inflation))
   headline <- x$measures[[1]]$headline$headline
-  all_vals <- c(all_vals, headline)
-  ylim <- range(all_vals, na.rm = TRUE)
-  ylim <- ylim + c(-1, 1) * diff(ylim) * 0.1
+  values <- unlist(lapply(x$measures, function(m) m$core$core_inflation))
 
-  # Colours
-  cols <- c("#2166AC", "#B2182B", "#4DAF4A", "#984EA3", "#FF7F00",
-            "#A65628", "#F781BF", "#999999")
-  if (n_measures > length(cols)) {
-    cols <- rep_len(cols, n_measures)
-  }
-
-  dates <- as.Date(x$measures[[1]]$core$date)
-
-  par(mar = c(4, 4, 3, 1))
-  # Plot headline first (grey)
-  plot(
-    dates, headline,
-    type = "l",
-    col = adjustcolor("grey60", 0.6),
-    lwd = 1.5,
-    ylim = ylim,
-    xlab = "Date",
-    ylab = "Inflation",
-    main = "Core Inflation Measures Comparison",
-    ...
+  cols <- rep_len(
+    c("#2166AC", "#B2182B", "#4DAF4A", "#984EA3", "#FF7F00", "#A65628",
+      "#F781BF", "#999999"),
+    n_measures
   )
 
-  # Overlay core measures
+  all_dates <- do.call(c, lapply(x$measures, function(m) m$core$date))
+
+  old_par <- par(mar = c(4, 4, 3, 1))
+  on.exit(par(old_par))
+  chart_frame(
+    date_position(all_dates), c(values, headline), list(...),
+    time = all_dates, n_legend = 0.8 * (n_measures + 1),
+    xlab = "Date", ylab = "Inflation",
+    main = "Core Inflation Measures Comparison"
+  )
+  lines(date_position(x$measures[[1]]$core$date, all_dates), headline,
+        col = "grey60", lwd = 1.5)
   for (i in seq_along(x$measures)) {
     m <- x$measures[[i]]
-    lines(as.Date(m$core$date), m$core$core_inflation,
+    lines(date_position(m$core$date, all_dates), m$core$core_inflation,
           col = cols[i], lwd = 2)
   }
-
-  grid(col = "grey90")
   legend(
     "topright",
     legend = c("Headline", x$labels),
-    col = c("grey60", cols[seq_len(n_measures)]),
+    col = c("grey60", cols),
     lwd = c(1.5, rep(2, n_measures)),
     bty = "n",
     cex = 0.8

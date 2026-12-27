@@ -31,10 +31,12 @@ same length as \code{inflation}.}
 
 \item{robust_se}{Logical or character. If \code{FALSE}, use OLS standard errors.
 If \code{TRUE} or \code{"HC1"}, compute HC1 heteroskedasticity-robust standard
-errors. If \code{"HAC"}, compute Newey-West heteroskedasticity and
-autocorrelation consistent standard errors with automatic bandwidth
-selection (Newey and West, 1994). Upper or lower case; any other value is
-an error. Default \code{FALSE}.}
+errors (MacKinnon and White, 1985). If \code{"HAC"}, compute heteroskedasticity
+and autocorrelation consistent standard errors with Bartlett weights (Newey
+and West, 1987) and the fixed lag \code{floor(4 * (n / 100)^(2 / 9))}. The lag
+depends on the sample size only: use \code{sandwich::NeweyWest()} for one chosen
+from the data. Upper or lower case; any other value is an error. Default
+\code{FALSE}.}
 }
 \value{
 An S3 object of class \code{"ik_phillips"} with elements:
@@ -59,10 +61,17 @@ Every type regresses inflation on slack and \code{lags} lags of inflation;
 \code{"expectations_augmented"} and \code{"hybrid"} add expectations. With the same
 number of lags those two are therefore the same regression. For the
 expectations-augmented curve of Friedman (1968) and Phelps (1967), which has
-no lagged inflation, set \code{lags = 0}. A hybrid curve needs at least one lag.
+no lagged inflation, set \code{lags = 0}. Its residuals are usually
+autocorrelated, which makes ordinary standard errors too small:
+\code{robust_se = "HAC"} reduces that but does not remove it. A hybrid curve needs
+at least one lag.
 
 The line drawn by \code{plot()} has the reported slope, with the other terms held
 at their means.
+
+The first \code{lags} observations only supply lags, so the sample must have at
+least \code{2 * lags + 3} observations, or \code{2 * lags + 4} with expectations.
+Estimates near that limit mean very little.
 }
 \examples{
 data <- ik_sample_data("headline")
@@ -73,6 +82,15 @@ plot(pc)
 \references{
 Friedman, M. (1968). "The Role of Monetary Policy." American Economic
 Review, 58(1), 1-17.
+
+MacKinnon, J. G. and White, H. (1985). "Some Heteroskedasticity-Consistent
+Covariance Matrix Estimators with Improved Finite Sample Properties."
+Journal of Econometrics, 29(3), 305-325.
+\doi{10.1016/0304-4076(85)90158-7}
+
+Newey, W. K. and West, K. D. (1987). "A Simple, Positive Semi-Definite,
+Heteroskedasticity and Autocorrelation Consistent Covariance Matrix."
+Econometrica, 55(3), 703-708. \doi{10.2307/1913610}
 
 Phelps, E. S. (1967). "Phillips Curves, Expectations of Inflation and
 Optimal Unemployment over Time." Economica, 34(135), 254-281.

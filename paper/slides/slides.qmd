@@ -3,8 +3,9 @@ title: "inflationkit"
 subtitle: "Inflation decomposition, persistence, and Phillips curves in R"
 author: "Charles Coverdale"
 institute: "London, United Kingdom"
-date: "2026-05-01"
+date: "2026-12-27"
 date-format: "MMMM YYYY"
+engine: knitr
 format:
   beamer:
     aspectratio: 169
@@ -22,6 +23,16 @@ format:
       - t
 ---
 
+```{r}
+#| include: false
+# Numbers come from paper/make_figures.R, as in the paper
+N <- readRDS("../rj/numbers.rds")
+f1 <- function(x) formatC(x, format = "f", digits = 1)
+f2 <- function(x) formatC(x, format = "f", digits = 2)
+f3 <- function(x) formatC(x, format = "f", digits = 3)
+part <- function(name) f1(N$peak_parts[[name]])
+peak <- function(name) f1(N$core$peak[N$core$name == name])
+```
 
 ## The question
 
@@ -29,289 +40,202 @@ format:
 
 \begin{center}
 \Large\bfseries\color{econblue}
-How does an applied economist run the standard\\[0.1em]
-inflation diagnostic playbook in one R package?
+What moved inflation, how long will it last,\\[0.1em]
+and were the forecasts any good?
 \end{center}
 
 \vspace{1em}
 
 \begin{center}
 \normalsize\itshape
-Eleven functions, one \texttt{ik\_} prefix, every dataset in any country.
+The usual calculations, as eleven R functions.
 \end{center}
 
 ::: notes
-Open with the question, not the package. Inflation analysis splits into
-five workflows that have lived in disconnected scripts and spreadsheets:
-decomposition, core measures, persistence, Phillips curves, forecast
-evaluation. inflationkit unifies them. 30 seconds.
-:::
-
-
-## Why it matters
-
-- **Central banks** (Fed, ECB, BoE) report core, trim, persistence and Phillips curve estimates in every quarterly briefing
-- **Sovereign treasuries and OBR-equivalents** track breakeven inflation and forecast bias for fiscal projections
-- **Research departments** (NBER, CEPR, IMF) need replicable persistence and slope estimates across countries
-- **Financial press and policy analysts** decompose headline spikes into supply versus demand each release day
-
-::: notes
-Four distinct stakeholder groups, four routine use cases. Point at the
-2021-2023 episode. 60 seconds.
+Open with the question, not the package. The examples are all UK consumer
+prices, so the audience can check them against rates they know.
 :::
 
 
 ## What is already out there
 
-- **`Inflation`** (CRAN): four core measures only, no decomposition, persistence, Phillips curves, or forecast evaluation; unmaintained since 2017\footnote{\scriptsize Ferreira, Marcolino, Speranza \& Teixeira (2017), \textit{Inflation: Core Inflation}, R package v0.1.0.}
-- **Spreadsheet workbooks**: every applied team has its own; no version control, no testing, no citation
-- **Bespoke scripts**: persistence and Phillips curve code is rewritten in every paper
-- **Proprietary platforms** (Haver, Bloomberg): closed source, no transparency, no reproducibility
+- **`Inflation`**: core inflation measures
+- **`mFilter`**: Hodrick-Prescott and other filters
+- **`sandwich`**: robust standard errors
+- **`forecast`**: the Diebold-Mariano test, among much else
 
 \vspace{0.5em}
 
-The gap: **no single CRAN package covers the standard inflation workflow end to end**.
+`inflationkit` puts the steps together, using the inputs an inflation analyst already has: price changes and weights by component, or a series of rates.
 
 ::: notes
-Respect the existing CRAN package; it is narrow but solid for what it
-covers. The gap is breadth and currency, not quality. 45 seconds.
+Be fair to these packages. Several do more than inflationkit in their own
+area.
 :::
 
 
 ## What inflationkit offers
 
-1. **Coverage**: 11 functions across decomposition, core, persistence, Phillips curves, trend extraction, breakeven, and forecast evaluation
-2. **Interface**: every function accepts arbitrary column names and returns an S3 object with a `print()` method; `rbind()` composes panels
-3. **Provenance**: pure R, no compiled code, no API calls, no bundled data; over 200 tests; CRAN since March 2026
+| Step | Function |
+|:-----------------------------|:---------------------------------------------|
+| Contributions and breadth | `ik_decompose()`, `ik_diffusion()` |
+| Core inflation | `ik_core()`, `ik_sticky_flexible()`, `ik_compare()` |
+| Persistence and half-life | `ik_persistence()` |
+| Phillips curve | `ik_phillips()` |
+| Trend and breakevens | `ik_trend()`, `ik_breakeven()` |
+| Forecast tests | `ik_forecast_eval()` |
+| Made-up data for examples | `ik_sample_data()` |
 
-\vspace{0.5em}
-
-Methods follow Bryan and Cecchetti (1994) (core), Pivetta and Reis (2007) (persistence), Stock and Watson (2007) (trend), Mincer and Zarnowitz (1969) (forecast eval)\footnote{\scriptsize Bryan \& Cecchetti (1994), \textit{Measuring core inflation}, NBER WP 4303.}.
-
-::: notes
-Three bullets, three selling points. Pure-computation design lets users
-plug ONS, Eurostat, BLS, ABS data straight in. CRAN presence signals
-maturity. 45 seconds.
-:::
-
-
-## Decomposition: what is driving headline inflation
-
-```{=latex}
-\begin{center}
-\includegraphics[height=0.65\textheight]{figures/fig2_decompose.pdf}
-\end{center}
-
-\vspace{-0.4em}
-
-{\footnotesize\itshape Component contributions sum to headline. Energy and transport drove the 2021-2022 peak; housing contributes slowly throughout. Exports: \texttt{ik\_decompose()}, \texttt{ik\_diffusion()}.}
-```
+No downloads and no compiled code. Tables of components can use any column names.
 
 ::: notes
-First family. The component stack is the first slide of any inflation
-briefing. Pandemic peak energy-led, persistent housing component
-underneath. 25 seconds.
+Four functions take a table of components with any column names. The rest take
+numeric vectors.
 :::
 
 
-## Core measures: four ways to strip the noise
-
-```{=latex}
-\begin{center}
-\includegraphics[height=0.65\textheight]{figures/fig3_core_comparison.pdf}
-\end{center}
-
-\vspace{-0.4em}
-
-{\footnotesize\itshape Trimmed mean, weighted median, exclusion, asymmetric trim. Distribution-based measures attenuate the spike more than fixed exclusion. Exports: \texttt{ik\_core()}, \texttt{ik\_sticky\_flexible()}.}
-```
-
-::: notes
-Second family. Bryan-Cecchetti programme: distribution-based cores beat
-ex-food-and-energy because the high-variance components shift period
-to period. Cleveland Fed has published trim CPI for 30 years. 25 seconds.
-:::
-
-
-## Phillips curves: slack, expectations, and the slope
-
-```{=latex}
-\begin{center}
-\includegraphics[height=0.65\textheight]{figures/fig4_phillips.pdf}
-\end{center}
-
-\vspace{-0.4em}
-
-{\footnotesize\itshape Traditional, expectations-augmented, and hybrid New Keynesian forms with HAC standard errors. Exports: \texttt{ik\_phillips()}, \texttt{ik\_persistence()}, \texttt{ik\_breakeven()}.}
-```
-
-::: notes
-Third family. Phillips curve is weakly identified in aggregate data
-(Mavroeidis et al 2014). Single-equation OLS is a starting diagnostic;
-structural inference needs cross-sectional designs. 25 seconds.
-:::
-
-
-## Central formulas
-
-\vspace{0.3em}
-
-\textbf{Persistence} (sum of AR coefficients):
-\begin{equation}
-\rho \;=\; \sum_{j=1}^{p} \phi_j, \qquad \pi_t = c + \sum_{j=1}^{p}\phi_j \pi_{t-j} + \varepsilon_t
-\end{equation}
-
-\textbf{Phillips curve} (hybrid New Keynesian):
-\begin{equation}
-\pi_t = \alpha + \beta_f\,\mathbb{E}_t \pi_{t+1} + \beta_b\,\pi_{t-1} + \gamma\,x_t + \varepsilon_t
-\end{equation}
-
-\textbf{Mincer-Zarnowitz} (forecast bias):
-\begin{equation}
-\pi_t = \alpha + \beta\,\hat{\pi}_t + \varepsilon_t, \qquad H_0:\ (\alpha,\beta) = (0, 1)
-\end{equation}
-
-::: notes
-Three equations, one idea each. Persistence is one number summarising
-mean-reversion speed. Phillips curve nests three specifications. MZ is
-the bias test every published forecast should pass. 60 seconds.
-:::
-
-
-## Package at a glance
-
-::: columns
-::: {.column width="58%"}
-
-Function families:
-
-- **Decomposition**: `ik_decompose`, `ik_core`, `ik_sticky_flexible`, `ik_diffusion`
-- **Dynamics**: `ik_persistence`, `ik_phillips`
-- **Trend**: `ik_trend` (HP, BN, exponential, MA)
-- **Breakeven**: `ik_breakeven`
-- **Forecast eval**: `ik_forecast_eval` (MZ, Nordhaus, DM)
-- **Helpers**: `ik_compare`, `ik_sample_data`
-
-Deps: `cli`, `grDevices`, `graphics`, `stats`. R $\geq$ 4.1.0.
-
-:::
-::: {.column width="40%"}
-
-\begin{block}{Flexible column names}
-Every function accepts:
-
-\texttt{date\_col} | \texttt{item\_col} | \texttt{weight\_col} | \texttt{price\_col}
-
-ONS, Eurostat, BLS, ABS data flows in without reshaping.
-\end{block}
-
-:::
-:::
-
-::: notes
-Two columns. Eleven exports across five families. The flexible-column
-interface is the practical pitch: data from any agency, no reshaping
-needed. 45 seconds.
-:::
-
-
-## Minimal working example
+## A small example
 
 ```r
 library(inflationkit)
+prices <- ik_sample_data("components")   # made-up data
 
-# Five-line canonical workflow
-d <- ik_sample_data("components")
+parts <- ik_decompose(prices)            # contributions
+ik_core(prices, method = "trimmed_mean", trim = 0.08)
 
-ik_decompose(d)                                          # contributions
-ik_core(d, method = "trimmed_mean", trim = 0.08)         # core
-ik_persistence(headline_series)                          # half-life
-ik_phillips(inflation = infl, slack = output_gap,        # PC slope
-            type = "traditional", robust_se = "HAC")
+rate <- parts$headline$headline_inflation
+ik_persistence(rate, method = "half_life")
+ik_trend(rate, method = "hp", frequency = "monthly")
+```
+
+\vspace{0.3em}
+
+Each result prints a summary, and most have a `plot()` method.
+
+::: notes
+This code runs as it stands.
+:::
+
+
+## What drove UK inflation to 11.1 per cent?
+
+```{=latex}
+\begin{center}
+\includegraphics[height=0.62\textheight]{figures/fig1_decompose.pdf}
+\end{center}
+\vspace{-0.4em}
 ```
 
 \footnotesize
-Each call returns an S3 object with a `print()` method. Outputs compose
-via `rbind()` for panel-style analysis across countries or vintages.
+At the peak in October 2022, housing and household fuels had added `r part("Housing and fuels")` points over 12 months, food `r part("Food")` and transport `r part("Transport")`. The bars leave out compounding. Source: ONS.
 
 ::: notes
-Live-read the code. Five lines, five S3 objects, every diagnostic a
-central bank reports. The HAC option is the default robustness adjust-
-ment for serially-correlated residuals. 60 seconds.
+Rebuilt from the twelve CPI divisions. The monthly change is never more than
+0.11 points from the published one between 2015 and 2026.
 :::
 
 
-## Case study: the pandemic-era playbook on US CPI
-
-**Data.** FRED series \texttt{CPIAUCSL} (headline) and \texttt{CPILFESL} (less food and energy), monthly, 2015 to 2026.
-
-**Question.** *Was the 2021-2023 spike a relative-price shock or a regime shift in trend inflation?*
-
-**Why this case.** The highest US inflation in four decades\footnote{\scriptsize Reis (2022), \textit{The burst of high inflation in 2021--22}, BIS Working Paper 1060. Shapiro (2022), \textit{Decomposing supply and demand driven inflation}, FRBSF WP.}.
-
-::: notes
-Setup slide. No results. Name the data, the period, the question. Point
-forward to the hero figure. 45 seconds.
-:::
-
-
-## US CPI, 2015 to 2026: headline, core, and HP trend
+## Four core measures, four answers
 
 ```{=latex}
 \begin{center}
-\includegraphics[height=0.68\textheight]{figures/fig6_fred.pdf}
+\includegraphics[height=0.62\textheight]{figures/fig2_core.pdf}
 \end{center}
-
-\vspace{-0.2em}
-
-{\footnotesize\itshape Headline (grey) peaks above 9 per cent in June 2022; core (blue) peaks at 6.7 per cent. HP trend (red dashed) captures the regime shift. \texttt{ik\_persistence()} on year-over-year headline returns sum-of-AR = 0.97. Source: FRED.}
+\vspace{-0.4em}
 ```
 
+\footnotesize
+Peaks run from `r peak("Asymmetric trim (24%, 31%)")` per cent (asymmetric trim) to `r peak("Trimmed mean (8%)")` (trimmed mean), against `r peak("Headline")` for headline. The asymmetric trim uses the Dallas Fed's settings for US prices, and runs a point too low here. Source: ONS.
+
 ::: notes
-The money slide. Ninety seconds. Walk through the three series:
-headline spike, core attenuation, trend regime shift. The 0.97
-persistence reading is exactly what Stock-Watson 2007 warn about:
-unfiltered inflation looks near-permanent because the local mean
-has drifted. Pair persistence with trend before drawing conclusions.
-Pause before moving on.
+The lesson is that a trim chosen for one country's data does not carry over.
+Twelve divisions are also coarse: petrol cannot be taken out of transport.
 :::
 
 
-## Mincer-Zarnowitz: a naive AR(1) forecast was biased through the spike
+## How long does a shock last?
 
 ```{=latex}
 \begin{center}
-\includegraphics[height=0.68\textheight]{figures/fig5_mz.pdf}
+\includegraphics[height=0.62\textheight]{figures/fig3_halflife.pdf}
 \end{center}
-
-\vspace{-0.5em}
-
-{\footnotesize\itshape Realised inflation against an AR(1)-with-drift forecast, 120 months synthetic data. Slope above one, intercept below zero: the forecast reacts too little. \texttt{ik\_forecast\_eval()} returns the test statistic and joint $p$-value.}
+\vspace{-0.4em}
 ```
 
+\footnotesize
+The shortcut $\log 0.5 / \log(\mbox{largest root})$ gives `r f1(N$root_only)` months. The response of the fitted model gives `r f1(N$half_life)`. Version 0.1.1 used the shortcut; the new version does not. Source: ONS.
+
 ::: notes
-Secondary analytic. The same package that decomposed and trended
-inflation also evaluates whether your forecast caught the spike.
-Most simple time-series forecasts under-reacted in 2021-2022. MZ is
-the standard pre-commitment test before publishing any forecast. 60 seconds.
+The two agree for a model with one lag. This one has four, and the shock grows
+before it fades.
 :::
 
 
-## What inflationkit does not yet do
+## Is there a UK Phillips curve?
 
-- **Single-equation OLS only**: no IV, no GMM, no Hazell et al. (2022) cross-sectional design
-- **No bundled price data**: pure computation; data still comes from ONS, Eurostat, BLS, ABS
-- **No regional decomposition**: the package operates at the country level
-- **No DSGE-style structural inference**: that is the job of `dynare4r` or bespoke Stan code
+```{=latex}
+\begin{center}
+\includegraphics[height=0.62\textheight]{figures/fig4_phillips.pdf}
+\end{center}
+\vspace{-0.4em}
+```
 
-\vspace{0.5em}
-
-**v0.2.0 roadmap**: regional Phillips curve panel estimators (HSL-style cross-sectional design), expanded breakeven options across maturities, sticky-flexible helpers for the full Atlanta Fed component map.
+\footnotesize
+Not in this simple regression: the slope is `r f3(N$slope)` with a $p$-value of `r f2(N$p_hac)`. Estimates from national data vary widely with the specification\footnote{\scriptsize Mavroeidis, Plagborg-Møller and Stock (2014), \textit{Journal of Economic Literature}, 52(1), 124--188.}. Source: ONS.
 
 ::: notes
-Honest limitations. The aggregate Phillips curve slope is weakly
-identified; the package fits the diagnostic OLS but flags this in
-the documentation. Frame v0.2.0 as a commitment. 45 seconds.
+That is not evidence that slack does not matter. Single regressions on national
+data are a first look.
+:::
+
+
+## Trend inflation depends on the method
+
+```{=latex}
+\begin{center}
+\includegraphics[height=0.62\textheight]{figures/fig5_trend.pdf}
+\end{center}
+\vspace{-0.4em}
+```
+
+\footnotesize
+In October 2022 the Hodrick-Prescott filter puts the trend at `r f1(N$hp_peak)` per cent, and Beveridge-Nelson at `r f1(N$bn_peak)`. Source: ONS.
+
+::: notes
+The filter looks at the months on both sides, so its latest values will change.
+Beveridge-Nelson treats most movements in this series as permanent.
+:::
+
+
+## Was last year's inflation a good forecast?
+
+```{=latex}
+\begin{center}
+\includegraphics[height=0.62\textheight]{figures/fig6_forecast.pdf}
+\end{center}
+\vspace{-0.4em}
+```
+
+\footnotesize
+No: the slope is `r f2(N$beta)`, not 1, with a $p$-value of `r f3(N$p_bias12)`. It does no better than always saying 2 per cent. Errors from year-ahead forecasts overlap, so the tests need `horizon = 12`. Source: ONS.
+
+::: notes
+With the horizon left at 1 the p-value would be below ten to the minus twenty.
+Version 0.1.1 ignored the horizon in this test and rejected good forecasts 24
+to 75 per cent of the time.
+:::
+
+
+## What inflationkit does not do
+
+- **Seasonal adjustment**: monthly changes are used as given
+- **Structural Phillips curves**: single regressions by least squares only
+- **Intervals or bias correction for persistence**: least squares estimates it too low when it is high
+- **Trends with changing volatility**, as in Stock and Watson (2007)
+- **Density forecasts**: tests cover point forecasts
+
+::: notes
+Be plain about these.
 :::
 
 
@@ -328,7 +252,7 @@ the documentation. Frame v0.2.0 as a commitment. 45 seconds.
 \texttt{charlescoverdale.github.io/publications}
 \vspace{0.9em}
 
-\textbf{Acknowledgements.} CPI data: Federal Reserve Bank of St.\ Louis (FRED, public). Methodological debts to Bryan, Cecchetti, Pivetta, Stock, Watson, Mincer, Zarnowitz, Diebold, Mariano, Hodrick, Prescott, and the Cleveland Fed trim-CPI team. Thanks to CRAN maintainers and reviewers of \emph{inflationkit} v0.1.0.
+\textbf{Data.} Office for National Statistics, licensed under the Open Government Licence v3.0.
 ```
 
 :::
@@ -346,7 +270,5 @@ the documentation. Frame v0.2.0 as a commitment. 45 seconds.
 :::
 
 ::: notes
-Close cleanly. Name, email, GitHub, publications URL. QR code points
-straight to the paper PDF. Acknowledge the methodological lineage.
-Open for questions.
+Name, email, GitHub. The QR code opens the paper. Questions.
 :::

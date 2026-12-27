@@ -24,10 +24,11 @@ ik_trend(
 
 \item{lambda}{Numeric or \code{NULL}. Smoothing parameter for the HP filter. If
 \code{NULL}, defaults based on \code{frequency}: 6.25 for annual, 1600 for
-quarterly (Hodrick and Prescott, 1997), or 14400 for monthly
-(Backus and Kehoe, 1992). The annual value follows Ravn and Uhlig (2002),
-whose rule gives 129600 for monthly data: set \code{lambda = 129600} for a
-monthly trend as smooth as the quarterly and annual defaults.}
+quarterly (Hodrick and Prescott, 1997), or 14400 for monthly, a common
+convention (1600 times the square of 3). The annual value follows Ravn and
+Uhlig (2002), whose rule gives 129600 for monthly data: set
+\code{lambda = 129600} for a monthly trend as smooth as the quarterly and annual
+defaults.}
 
 \item{window}{Integer or \code{NULL}. Window size for the moving average method.
 Defaults to 4 for quarterly, 12 for monthly, or 3 for annual. An even
@@ -64,6 +65,11 @@ tr_ma <- ik_trend(data$inflation, method = "moving_average", window = 4)
 print(tr_ma)
 }
 \references{
+Beveridge, S. and Nelson, C. R. (1981). "A New Approach to Decomposition of
+Economic Time Series into Permanent and Transitory Components with Particular
+Attention to Measurement of the 'Business Cycle'." Journal of Monetary
+Economics, 7(2), 151-174. \doi{10.1016/0304-3932(81)90040-4}
+
 Hodrick, R. J. and Prescott, E. C. (1997). "Postwar U.S. Business Cycles:
 An Empirical Investigation." Journal of Money, Credit and Banking, 29(1),
 1-16.

@@ -1,4 +1,4 @@
-\begin{thebibliography}{20}
+\begin{thebibliography}{19}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -27,28 +27,22 @@ M.~F. Bryan and B.~Meyer.
 \newblock Are some prices in the {CPI} more forward looking than others? {W}e think so.
 \newblock Economic Commentary 2010-02, Federal Reserve Bank of Cleveland, 2010.
 
-\bibitem[Coibion and Gorodnichenko(2015)]{coibion2015information}
-O.~Coibion and Y.~Gorodnichenko.
-\newblock Information rigidity and the expectations formation process: A simple framework and new facts.
-\newblock \emph{American Economic Review}, 105\penalty0 (8):\penalty0 2644--2678, 2015.
-\newblock \doi{10.1257/aer.20110306}.
-
 \bibitem[Diebold and Mariano(1995)]{diebold1995comparing}
 F.~X. Diebold and R.~S. Mariano.
 \newblock Comparing predictive accuracy.
 \newblock \emph{Journal of Business \& Economic Statistics}, 13\penalty0 (3):\penalty0 253--263, 1995.
 \newblock \doi{10.1080/07350015.1995.10524599}.
 
-\bibitem[Faust and Wright(2013)]{faust2013forecasting}
-J.~Faust and J.~H. Wright.
-\newblock Forecasting inflation.
-\newblock In G.~Elliott and A.~Timmermann, editors, \emph{Handbook of Economic Forecasting}, volume~2A, pages 2--56. Elsevier, 2013.
-\newblock \doi{10.1016/B978-0-444-53683-9.00001-3}.
-
 \bibitem[Friedman(1968)]{friedman1968role}
 M.~Friedman.
 \newblock The role of monetary policy.
 \newblock \emph{American Economic Review}, 58\penalty0 (1):\penalty0 1--17, 1968.
+
+\bibitem[Harvey et~al.(1997)Harvey, Leybourne, and Newbold]{harvey1997testing}
+D.~Harvey, S.~Leybourne, and P.~Newbold.
+\newblock Testing the equality of prediction mean squared errors.
+\newblock \emph{International Journal of Forecasting}, 13\penalty0 (2):\penalty0 281--291, 1997.
+\newblock \doi{10.1016/S0169-2070(96)00719-4}.
 
 \bibitem[Hazell et~al.(2022)Hazell, Herre\~{n}o, Nakamura, and Steinsson]{hazell2022slope}
 J.~Hazell, J.~Herre\~{n}o, E.~Nakamura, and J.~Steinsson.
@@ -62,6 +56,18 @@ R.~J. Hodrick and E.~C. Prescott.
 \newblock \emph{Journal of Money, Credit and Banking}, 29\penalty0 (1):\penalty0 1--16, 1997.
 \newblock \doi{10.2307/2953682}.
 
+\bibitem[Lazarus et~al.(2018)Lazarus, Lewis, Stock, and Watson]{lazarus2018har}
+E.~Lazarus, D.~J. Lewis, J.~H. Stock, and M.~W. Watson.
+\newblock {HAR} inference: Recommendations for practice.
+\newblock \emph{Journal of Business \& Economic Statistics}, 36\penalty0 (4):\penalty0 541--559, 2018.
+\newblock \doi{10.1080/07350015.2018.1506926}.
+
+\bibitem[MacKinnon and White(1985)]{mackinnon1985some}
+J.~G. MacKinnon and H.~White.
+\newblock Some heteroskedasticity-consistent covariance matrix estimators with improved finite sample properties.
+\newblock \emph{Journal of Econometrics}, 29\penalty0 (3):\penalty0 305--325, 1985.
+\newblock \doi{10.1016/0304-4076(85)90158-7}.
+
 \bibitem[Mavroeidis et~al.(2014)Mavroeidis, Plagborg-M{\o}ller, and Stock]{mavroeidis2014empirical}
 S.~Mavroeidis, M.~Plagborg-M{\o}ller, and J.~H. Stock.
 \newblock Empirical evidence on inflation expectations in the {N}ew {K}eynesian {P}hillips curve.
@@ -73,11 +79,11 @@ J.~Mincer and V.~Zarnowitz.
 \newblock The evaluation of economic forecasts.
 \newblock In J.~Mincer, editor, \emph{Economic Forecasts and Expectations: Analysis of Forecasting Behavior and Performance}, pages 3--46. National Bureau of Economic Research, New York, 1969.
 
-\bibitem[Nordhaus(1987)]{nordhaus1987forecasting}
-W.~D. Nordhaus.
-\newblock Forecasting efficiency: Concepts and applications.
-\newblock \emph{Review of Economics and Statistics}, 69\penalty0 (4):\penalty0 667--674, 1987.
-\newblock \doi{10.2307/1935962}.
+\bibitem[Newey and West(1987)]{newey1987simple}
+W.~K. Newey and K.~D. West.
+\newblock A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix.
+\newblock \emph{Econometrica}, 55\penalty0 (3):\penalty0 703--708, 1987.
+\newblock \doi{10.2307/1913610}.
 
 \bibitem[Phelps(1967)]{phelps1967phillips}
 E.~S. Phelps.
@@ -102,16 +108,6 @@ M.~O. Ravn and H.~Uhlig.
 \newblock On adjusting the {H}odrick-{P}rescott filter for the frequency of observations.
 \newblock \emph{Review of Economics and Statistics}, 84\penalty0 (2):\penalty0 371--376, 2002.
 \newblock \doi{10.1162/003465302317411604}.
-
-\bibitem[Reis(2022)]{reis2022burst}
-R.~Reis.
-\newblock The burst of high inflation in 2021-22: How and why did we get here?
-\newblock CEPR Discussion Paper DP17514, Centre for Economic Policy Research, 2022.
-
-\bibitem[Shapiro(2022)]{shapiro2022supply}
-A.~H. Shapiro.
-\newblock How much do supply and demand drive inflation?
-\newblock FRBSF Economic Letter 2022-15, Federal Reserve Bank of San Francisco, 2022.
 
 \bibitem[Stock and Watson(2007)]{stock2007why}
 J.~H. Stock and M.~W. Watson.

@@ -26,14 +26,15 @@ breakeven rates.}
 }
 }
 \description{
-Calculates breakeven inflation as the spread between nominal and real
-(inflation-linked) bond yields. This provides a market-based measure of
-inflation expectations.
+Calculates breakeven inflation as the nominal yield minus the real
+(inflation-linked) yield: the average inflation rate at which the two bonds
+would return about the same.
 }
 \details{
-Note: breakeven inflation is a simplified measure that does not account for
-inflation risk premium or liquidity premium. It should be interpreted as a
-rough proxy for inflation expectations, not a precise measure.
+It is only a rough guide to expected inflation, because it also contains an
+inflation risk premium and a liquidity premium. The function returns the
+simple difference. The exact figure, \code{(1 + nominal) / (1 + real) - 1} with
+yields as proportions, is slightly lower when the real yield is positive.
 }
 \examples{
 # Breakeven term structure

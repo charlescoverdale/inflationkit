@@ -213,7 +213,8 @@ test_that("a group with no items is NA, not zero inflation", {
   pdf(NULL)
   on.exit(dev.off())
   expect_no_error(plot(none))
-  expect_message(print(none), "Sticky items: 1")
+  # Rent is classified but not in these data
+  expect_message(print(none), "Sticky items: 0")
 })
 
 test_that("the diffusion target is converted to the period of the data", {
@@ -239,10 +240,11 @@ test_that("items with no price are dropped in every core method", {
   known <- d[!is.na(d$price_change), ]
   known$weight <- known$weight / sum(known$weight)
   for (m in c("trimmed_mean", "weighted_median", "exclusion", "asymmetric_trim")) {
-    w <- capture_warnings(got <- ik_core(d, method = m, exclude = "b"))
+    out <- if (m == "exclusion") "b"
+    w <- capture_warnings(got <- ik_core(d, method = m, exclude = out))
     expect_length(w, 1)
     expect_match(w, "missing price change")
-    want <- ik_core(known, method = m, exclude = "b")
+    want <- ik_core(known, method = m, exclude = out)
     expect_equal(got$core$core_inflation, c(want$core$core_inflation, NA))
     expect_equal(got$headline$headline, c(want$headline$headline, NA))
   }
@@ -284,6 +286,6 @@ test_that("unusable input gives a clear error", {
   expect_error(ik_core(d), "NA values")
   expect_error(ik_decompose(d[0, ]), "no rows")
   expect_error(ik_trend(short, lambda = -5), "negative")
-  expect_error(ik_forecast_eval(rep(2, 10), rep(2, 10)), "constant")
+  expect_error(ik_forecast_eval(1:10, rep(2, 10)), "constant")
   expect_error(ik_forecast_eval(short + 1, short, test = "efficiency"), "constant")
 })

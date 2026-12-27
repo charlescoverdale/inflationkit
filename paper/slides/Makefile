@@ -1,33 +1,14 @@
-# Makefile for conference slides
-# Usage:
+# Slides for a 12-minute talk
 #   make           build slides.pdf
-#   make figures   regenerate figures
-#   make clean     remove build artefacts
+#   make figures   redraw the figures and recompute the numbers (paper and slides)
+QUARTO := RSTUDIO_PANDOC="/Applications/quarto/bin/tools" quarto
 
-QUARTO      := RSTUDIO_PANDOC="/Applications/quarto/bin/tools" quarto
-RSCRIPT     := Rscript
+.PHONY: all figures
 
-SLIDES_QMD  := slides.qmd
-SLIDES_PDF  := slides.pdf
+all: slides.pdf
 
-FIGURE_DIR  := figures
-FIGURE_SCRIPT := make_slide_figures.R
+slides.pdf: slides.qmd header.tex ../rj/numbers.rds
+	$(QUARTO) render slides.qmd --to beamer
 
-.PHONY: all figures clean open
-
-all: $(SLIDES_PDF)
-
-$(SLIDES_PDF): $(SLIDES_QMD) header.tex $(FIGURE_DIR)/qrcode_paper.png
-	$(QUARTO) render $(SLIDES_QMD) --to beamer
-
-figures: $(FIGURE_DIR)/qrcode_paper.png
-
-$(FIGURE_DIR)/qrcode_paper.png: $(FIGURE_SCRIPT)
-	$(RSCRIPT) $(FIGURE_SCRIPT)
-
-open: $(SLIDES_PDF)
-	open $(SLIDES_PDF)
-
-clean:
-	rm -f slides.tex slides.log slides.aux slides.nav slides.out \
-	      slides.snm slides.toc slides.vrb slides.bbl slides.blg
+figures:
+	cd ../.. && Rscript paper/make_figures.R

@@ -1,8 +1,11 @@
 #' Compute core inflation measures
 #'
-#' Estimates core (underlying) inflation using one of three standard methods:
-#' trimmed mean, weighted median, or exclusion-based. These measures aim to
-#' strip out transitory price movements and reveal the persistent trend.
+#' Estimates core (underlying) inflation with one of four methods: trimmed mean,
+#' weighted median, exclusion, or asymmetric trim. These measures aim to strip
+#' out transitory price movements and reveal the persistent trend. The trimmed
+#' mean, the weighted median and the asymmetric trim let each period's
+#' distribution decide what to leave out. Exclusion drops the same items every
+#' period.
 #'
 #' Items with a missing price change are left out of that period, with a
 #' warning, and the remaining weights are rescaled. This applies to every method
@@ -14,7 +17,8 @@
 #' limit of the trimmed mean as the trim approaches 50% (Bryan, Cecchetti and
 #' Wiggins, 1997).
 #'
-#' @param data A data.frame containing component-level inflation data.
+#' @param data A data.frame containing component-level inflation data: one row
+#'   per item and period, with price changes as proportions (`0.003` for 0.3%).
 #' @param method Character. One of `"trimmed_mean"`, `"weighted_median"`,
 #'   `"exclusion"`, or `"asymmetric_trim"`.
 #' @param trim Numeric. Fraction to trim from each tail (for `"trimmed_mean"`
@@ -26,7 +30,8 @@
 #'   `"asymmetric_trim"` only). Default `0.31`, matching the Dallas Fed
 #'   trimmed mean PCE.
 #' @param exclude Character vector. Items to exclude (for `"exclusion"` only).
-#' @param date_col Character. Name of the date column. Default `"date"`.
+#' @param date_col Character. Name of the date column. Default `"date"`. Use
+#'   `Date` values, or text or numbers that sort in time order (`"2015-01"`).
 #' @param item_col Character. Name of the item/component column. Default
 #'   `"item"`.
 #' @param change_col Character. Name of the price change column. Default
@@ -37,8 +42,12 @@
 #' \describe{
 #'   \item{core}{data.frame with columns: date, core_inflation.}
 #'   \item{method}{Character. The method used.}
-#'   \item{trim}{Numeric. The trim fraction (if applicable).}
-#'   \item{exclude}{Character vector. Excluded items (if applicable).}
+#'   \item{trim}{Numeric. The trim fraction (`NULL` unless the method is
+#'     `"trimmed_mean"`).}
+#'   \item{trim_lower, trim_upper}{Numeric. The two trim fractions (`NULL`
+#'     unless the method is `"asymmetric_trim"`).}
+#'   \item{exclude}{Character vector. Excluded items (`NULL` unless the method
+#'     is `"exclusion"`).}
 #'   \item{headline}{data.frame with columns: date, headline.}
 #' }
 #'
@@ -79,28 +88,25 @@ ik_core <- function(data,
                     change_col = "price_change",
                     weight_col = "weight") {
   method <- match.arg(method)
-  validate_data(data, c(date_col, item_col, change_col, weight_col),
-                numeric_cols = c(change_col, weight_col))
-
-  df <- data.frame(
-    date = data[[date_col]],
-    item = data[[item_col]],
-    weight = data[[weight_col]],
-    price_change = data[[change_col]],
-    stringsAsFactors = FALSE
+  ignored <- c(
+    if (!missing(trim) && method != "trimmed_mean") "trim",
+    if (!missing(trim_lower) && method != "asymmetric_trim") "trim_lower",
+    if (!missing(trim_upper) && method != "asymmetric_trim") "trim_upper",
+    if (length(exclude) > 0L && method != "exclusion") "exclude"
   )
+  if (length(ignored) > 0L) {
+    cli_warn(
+      "{.arg {ignored}} {?is/are} ignored: not used by {.code method = \"{method}\"}."
+    )
+  }
+  df <- read_components(data, date_col, item_col, change_col, weight_col,
+                        drop_missing = TRUE)
 
   check_weights(df$weight, df$date)
   dates <- sort(unique(df$date))
 
   # An item with no price must not keep its weight in the distribution
-  no_price <- is.na(df$price_change)
-  if (any(no_price)) {
-    cli_warn(
-      "Left out {sum(no_price)} missing price change{?s} ({.field {unique(df$item[no_price])}}). The other weights are rescaled in those periods."
-    )
-    df <- df[!no_price, ]
-  }
+  df <- df[!is.na(df$price_change), ]
   # Periods with no prices at all stay in the result as NA
   has_price <- dates %in% df$date
   priced <- dates[has_price]
@@ -128,10 +134,10 @@ ik_core <- function(data,
         stringsAsFactors = FALSE
       ),
       method = method,
-      trim = trim,
+      trim = if (method == "trimmed_mean") trim else NULL,
       trim_lower = if (method == "asymmetric_trim") trim_lower else NULL,
       trim_upper = if (method == "asymmetric_trim") trim_upper else NULL,
-      exclude = exclude,
+      exclude = if (method == "exclusion") exclude else NULL,
       headline = data.frame(
         date = dates,
         headline = headline_vals,
@@ -293,15 +299,9 @@ print.ik_core <- function(x, ...) {
 
 #' @export
 plot.ik_core <- function(x, ...) {
-  old_par <- par(no.readonly = TRUE)
-  on.exit(par(old_par))
-
-  dates <- as.Date(x$core$date)
+  dates <- date_position(x$core$date)
   core <- x$core$core_inflation
   headline <- x$headline$headline
-
-  ylim <- range(c(core, headline), na.rm = TRUE)
-  ylim <- ylim + c(-1, 1) * diff(ylim) * 0.1
 
   method_label <- switch(x$method,
     trimmed_mean = paste0("Trimmed Mean (", x$trim * 100, "%)"),
@@ -310,24 +310,19 @@ plot.ik_core <- function(x, ...) {
     asymmetric_trim = "Asymmetric Trim"
   )
 
-  par(mar = c(4, 4, 3, 1))
-  plot(
-    dates, headline,
-    type = "l",
-    col = adjustcolor("grey50", 0.7),
-    lwd = 1.5,
-    ylim = ylim,
-    xlab = "Date",
-    ylab = "Inflation",
-    main = paste("Core vs Headline Inflation:", method_label),
-    ...
+  old_par <- par(mar = c(4, 4, 3, 1))
+  on.exit(par(old_par))
+  chart_frame(
+    dates, c(core, headline), list(...), time = x$core$date, n_legend = 2,
+    xlab = "Date", ylab = "Inflation",
+    main = paste("Core vs Headline Inflation:", method_label)
   )
+  lines(dates, headline, col = "grey60", lwd = 1.5)
   lines(dates, core, col = "#2166AC", lwd = 2)
-  grid(col = "grey90")
   legend(
     "topright",
     legend = c("Headline", "Core"),
-    col = c("grey50", "#2166AC"),
+    col = c("grey60", "#2166AC"),
     lwd = c(1.5, 2),
     bty = "n"
   )

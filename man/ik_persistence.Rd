@@ -40,13 +40,28 @@ An S3 object of class \code{"ik_persistence"} with elements:
 \item{ar_order}{Integer. The AR order fitted.}
 \item{ar_coefficients}{Numeric vector. The estimated AR coefficients.}
 \item{interpretation}{Character. A plain-language interpretation
-("High persistence", "Moderate persistence", or "Low persistence").}
+("High persistence", "Moderate persistence", or "Low persistence"). The
+cut-offs, given in the text, are rules of thumb and take no account of
+whether the data are monthly, quarterly or annual.}
 }
 }
 \description{
 Estimates the degree of persistence in an inflation series using one of
 three methods: sum of AR coefficients, half-life, or largest autoregressive
 root.
+}
+\details{
+The half-life is the time after which the effect of a unit shock stays below
+one half (Marques, 2004). It is read from the impulse response of the fitted
+autoregression, with the crossing placed between two periods by assuming
+geometric decay. For an AR(1) that is \code{-log(2) / log(abs(rho))}. For higher
+orders it can be far from the figure the largest root alone would give. It is
+\code{Inf} if the largest root is 1 or more.
+
+The coefficients are ordinary least squares, which is biased downwards in
+short samples: with 80 observations and a true AR(1) coefficient of 0.90 the
+average estimate is about 0.84. Andrews and Chen (1994) give an approximately
+median-unbiased estimator, which this function does not use.
 }
 \examples{
 data <- ik_sample_data("headline")

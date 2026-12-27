@@ -14,14 +14,16 @@ ik_sticky_flexible(
 )
 }
 \arguments{
-\item{data}{A data.frame containing component-level inflation data.}
+\item{data}{A data.frame containing component-level inflation data: one row
+per item and period, with price changes as proportions (\code{0.003} for 0.3\%).}
 
 \item{classification}{A named logical vector or a data.frame. If a named
 logical vector, names correspond to item names and \code{TRUE} indicates sticky.
 If a data.frame, it must have columns \code{item} (character) and \code{sticky}
 (logical).}
 
-\item{date_col}{Character. Name of the date column. Default \code{"date"}.}
+\item{date_col}{Character. Name of the date column. Default \code{"date"}. Use
+\code{Date} values, or text or numbers that sort in time order (\code{"2015-01"}).}
 
 \item{item_col}{Character. Name of the item/component column. Default
 \code{"item"}.}
@@ -35,8 +37,11 @@ If a data.frame, it must have columns \code{item} (character) and \code{sticky}
 An S3 object of class \code{"ik_sticky_flex"} with elements:
 \describe{
 \item{result}{data.frame with columns: date, sticky, flexible, headline.
-A group with no items in a period is \code{NA}.}
-\item{classification}{Named logical vector mapping items to sticky/flexible.}
+\code{headline} covers the classified items only. A group with no items in a
+period is \code{NA}, and so is one with a missing price change, with a
+warning.}
+\item{classification}{Named logical vector mapping the items in \code{data} to
+sticky/flexible.}
 }
 }
 \description{

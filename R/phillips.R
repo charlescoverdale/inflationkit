@@ -8,10 +8,17 @@
 #' `"expectations_augmented"` and `"hybrid"` add expectations. With the same
 #' number of lags those two are therefore the same regression. For the
 #' expectations-augmented curve of Friedman (1968) and Phelps (1967), which has
-#' no lagged inflation, set `lags = 0`. A hybrid curve needs at least one lag.
+#' no lagged inflation, set `lags = 0`. Its residuals are usually
+#' autocorrelated, which makes ordinary standard errors too small:
+#' `robust_se = "HAC"` reduces that but does not remove it. A hybrid curve needs
+#' at least one lag.
 #'
 #' The line drawn by `plot()` has the reported slope, with the other terms held
 #' at their means.
+#'
+#' The first `lags` observations only supply lags, so the sample must have at
+#' least `2 * lags + 3` observations, or `2 * lags + 4` with expectations.
+#' Estimates near that limit mean very little.
 #'
 #' @param inflation Numeric vector. Inflation rate series.
 #' @param slack Numeric vector. Slack measure (output gap or unemployment rate),
@@ -25,10 +32,12 @@
 #'   `4`. `0` leaves them out, and is not allowed for `"hybrid"`.
 #' @param robust_se Logical or character. If `FALSE`, use OLS standard errors.
 #'   If `TRUE` or `"HC1"`, compute HC1 heteroskedasticity-robust standard
-#'   errors. If `"HAC"`, compute Newey-West heteroskedasticity and
-#'   autocorrelation consistent standard errors with automatic bandwidth
-#'   selection (Newey and West, 1994). Upper or lower case; any other value is
-#'   an error. Default `FALSE`.
+#'   errors (MacKinnon and White, 1985). If `"HAC"`, compute heteroskedasticity
+#'   and autocorrelation consistent standard errors with Bartlett weights (Newey
+#'   and West, 1987) and the fixed lag `floor(4 * (n / 100)^(2 / 9))`. The lag
+#'   depends on the sample size only: use `sandwich::NeweyWest()` for one chosen
+#'   from the data. Upper or lower case; any other value is an error. Default
+#'   `FALSE`.
 #'
 #' @return An S3 object of class `"ik_phillips"` with elements:
 #' \describe{
@@ -45,6 +54,15 @@
 #' @references
 #' Friedman, M. (1968). "The Role of Monetary Policy." American Economic
 #' Review, 58(1), 1-17.
+#'
+#' MacKinnon, J. G. and White, H. (1985). "Some Heteroskedasticity-Consistent
+#' Covariance Matrix Estimators with Improved Finite Sample Properties."
+#' Journal of Econometrics, 29(3), 305-325.
+#' \doi{10.1016/0304-4076(85)90158-7}
+#'
+#' Newey, W. K. and West, K. D. (1987). "A Simple, Positive Semi-Definite,
+#' Heteroskedasticity and Autocorrelation Consistent Covariance Matrix."
+#' Econometrica, 55(3), 703-708. \doi{10.2307/1913610}
 #'
 #' Phelps, E. S. (1967). "Phillips Curves, Expectations of Inflation and
 #' Optimal Unemployment over Time." Economica, 34(135), 254-281.
@@ -94,8 +112,12 @@ ik_phillips <- function(inflation,
   }
   n <- length(inflation)
 
-  if (n <= lags + 2L) {
-    cli_abort("Series too short for {lags} lags. Need at least {lags + 3} observations.")
+  # Intercept, slack, lags and any expectations, on n - lags rows
+  k <- 2L + lags + (type != "traditional")
+  if (n - lags <= k) {
+    cli_abort(
+      "Series too short for {lags} lag{?s}. Need at least {lags + k + 1} observations, not {n}."
+    )
   }
 
   # Build design matrix
@@ -127,6 +149,11 @@ ik_phillips <- function(inflation,
   }
 
   fit <- lm(as.formula(formula_str), data = reg_data)
+  if (anyNA(coef(fit))) {
+    cli_abort(
+      "{.field {names(coef(fit))[is.na(coef(fit))]}} does not vary, or is an exact combination of the other terms, so the curve cannot be estimated."
+    )
+  }
   summ <- summary(fit)
 
   # Standard errors
@@ -204,8 +231,9 @@ ik_phillips <- function(inflation,
 
 #' Newey-West HAC standard errors (no external dependency)
 #'
-#' Uses Bartlett kernel with automatic bandwidth selection following
-#' Newey and West (1994): floor(4 * (n / 100)^(2/9)).
+#' Bartlett kernel (Newey and West, 1987) with a fixed lag,
+#' floor(4 * (n / 100)^(2/9)). In Newey and West (1994) that is only the first
+#' step towards a bandwidth chosen from the data, which is not done here.
 #' @noRd
 .hac_se <- function(fit) {
   X <- model.matrix(fit)
@@ -213,7 +241,6 @@ ik_phillips <- function(inflation,
   n <- length(e)
   k <- ncol(X)
 
-  # Automatic bandwidth (Newey-West 1994 plug-in)
   L <- floor(4 * (n / 100)^(2 / 9))
 
   # Compute S = sum of weighted autocovariance matrices (Bartlett kernel)
@@ -260,23 +287,24 @@ print.ik_phillips <- function(x, ...) {
 
 #' @export
 plot.ik_phillips <- function(x, ...) {
-  old_par <- par(no.readonly = TRUE)
-  on.exit(par(old_par))
-
   slack <- x$.slack
   inflation <- x$.inflation
 
-  par(mar = c(4, 4, 3, 1))
-  plot(
-    slack, inflation,
-    pch = 19,
-    col = adjustcolor("#2166AC", 0.6),
-    cex = 0.8,
-    xlab = "Slack",
-    ylab = "Inflation",
-    main = paste("Phillips Curve:", x$type),
-    ...
+  type_label <- switch(x$type,
+    traditional = "Traditional",
+    expectations_augmented = "Expectations-Augmented",
+    hybrid = "Hybrid"
   )
+
+  old_par <- par(mar = c(4, 4, 3, 1))
+  on.exit(par(old_par))
+  chart_frame(
+    slack, inflation, list(...),
+    xlab = "Slack", ylab = "Inflation",
+    main = paste("Phillips Curve:", type_label)
+  )
+  points(slack, inflation, pch = 19, col = adjustcolor("#2166AC", 0.6),
+         cex = 0.8)
 
   # The reported slope, not a two-variable fit. OLS passes through the means
   abline(
@@ -285,7 +313,6 @@ plot.ik_phillips <- function(x, ...) {
     col = "#B2182B",
     lwd = 2
   )
-  grid(col = "grey90")
 
   invisible(x)
 }

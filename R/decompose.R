@@ -8,8 +8,14 @@
 #' not already. A partial basket is therefore treated as the whole, and the
 #' contributions are not `weight * price_change` with the weights you gave.
 #'
-#' @param data A data.frame containing component-level inflation data.
-#' @param date_col Character. Name of the date column. Default `"date"`.
+#' The result is in date order whatever the order of the rows. A period with a
+#' missing price change has a headline of `NA`, with a warning. [ik_core()]
+#' leaves the item out instead.
+#'
+#' @param data A data.frame containing component-level inflation data: one row
+#'   per item and period, with price changes as proportions (`0.003` for 0.3%).
+#' @param date_col Character. Name of the date column. Default `"date"`. Use
+#'   `Date` values, or text or numbers that sort in time order (`"2015-01"`).
 #' @param item_col Character. Name of the item/component column. Default
 #'   `"item"`.
 #' @param change_col Character. Name of the price change column. Default
@@ -34,28 +40,17 @@ ik_decompose <- function(data,
                          item_col = "item",
                          change_col = "price_change",
                          weight_col = "weight") {
-  validate_data(data, c(date_col, item_col, change_col, weight_col),
-                numeric_cols = c(change_col, weight_col))
-
-  # Standardise column names
-  df <- data.frame(
-    date = data[[date_col]],
-    item = data[[item_col]],
-    weight = data[[weight_col]],
-    price_change = data[[change_col]],
-    stringsAsFactors = FALSE
-  )
+  df <- read_components(data, date_col, item_col, change_col, weight_col)
 
   check_weights(df$weight, df$date)
 
   # Normalise weights within each date group so they sum to 1
+  df <- df[order(df$date), ]
+  rownames(df) <- NULL
   dates <- unique(df$date)
   for (d in dates) {
     idx <- df$date == d
-    w_sum <- sum(df$weight[idx])
-    if (w_sum > 0) {
-      df$weight[idx] <- df$weight[idx] / w_sum
-    }
+    df$weight[idx] <- df$weight[idx] / sum(df$weight[idx])
   }
 
   # Compute contributions
@@ -98,9 +93,6 @@ print.ik_decomposition <- function(x, ...) {
 
 #' @export
 plot.ik_decomposition <- function(x, ...) {
-  old_par <- par(no.readonly = TRUE)
-  on.exit(par(old_par))
-
   contrib <- x$contributions
   dates <- sort(unique(contrib$date))
   items <- unique(contrib$item)
@@ -131,18 +123,24 @@ plot.ik_decomposition <- function(x, ...) {
   # stack would draw a negative bar on top of the positive ones
   pos <- pmax(mat, 0)
   neg <- pmin(mat, 0)
-  dots <- list(...)
-  if (is.null(dots$ylim)) {
-    dots$ylim <- range(0, colSums(pos), colSums(neg), na.rm = TRUE)
-  }
+  args <- utils::modifyList(
+    list(
+      ylim = range(pretty(range(0, colSums(pos), colSums(neg), na.rm = TRUE))),
+      main = "Inflation Decomposition: Component Contributions",
+      ylab = "Contribution to Inflation"
+    ),
+    list(...)
+  )
   draw <- function(height, ...) {
-    do.call(barplot, c(
+    do.call(barplot, utils::modifyList(
       list(height, beside = FALSE, col = cols, border = NA, ...),
-      dots
+      args
     ))
   }
 
-  par(mar = c(5, 4, 3, 8), xpd = TRUE)
+  # Room for the numbers beside the axis title, and for the legend
+  old_par <- par(mar = c(5, 5, 3, 8), mgp = c(3.6, 0.8, 0), xpd = TRUE)
+  on.exit(par(old_par))
   draw(
     pos,
     names.arg = if (inherits(dates, c("Date", "POSIXt"))) {
@@ -151,16 +149,17 @@ plot.ik_decomposition <- function(x, ...) {
       as.character(dates)
     },
     las = 2,
-    cex.names = 0.7,
-    main = "Inflation Decomposition: Component Contributions",
-    ylab = "Contribution to Inflation"
+    cex.names = 0.7
   )
-  draw(neg, add = TRUE, axes = FALSE, axisnames = FALSE)
+  barplot(neg, beside = FALSE, col = cols, border = NA, add = TRUE,
+          axes = FALSE, axisnames = FALSE)
   abline(h = 0, xpd = FALSE)
 
+  # Placed in the margin itself: an inset grows with the width of the chart
+  # and pushed the labels off wide ones
+  usr <- par("usr")
   legend(
-    "topright",
-    inset = c(-0.25, 0),
+    usr[2], usr[4],
     legend = items,
     fill = cols,
     border = NA,

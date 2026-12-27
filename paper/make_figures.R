@@ -1,14 +1,14 @@
-# Figure generator for the inflationkit R Journal paper.
-#
-# Produces five PDF figures and one LaTeX table under paper/figures/ and
-# paper/tables/. Run from the package root with:
-#   RSTUDIO_PANDOC=/Applications/quarto/bin/tools Rscript paper/make_figures.R
+# Figures and numbers for the inflationkit paper and slides. Run from the
+# package folder, after installing the package:
+#   Rscript paper/make_figures.R
+# The data come from paper/get_data.R. Every number quoted in the paper is
+# saved to paper/rj/numbers.rds and read from there, and the claims it makes in
+# words are checked at the end of this script.
 
 suppressPackageStartupMessages({
-  devtools::load_all(".", quiet = TRUE)
+  library(inflationkit)
   library(ggplot2)
   library(showtext)
-  library(scales)
 })
 
 font_add("HelveticaNeue",
@@ -18,30 +18,30 @@ font_add("HelveticaNeue",
 showtext_auto()
 showtext_opts(dpi = 300)
 
-fig_dir <- "paper/figures"
-tab_dir <- "paper/tables"
-if (!dir.exists(fig_dir)) dir.create(fig_dir, recursive = TRUE)
-if (!dir.exists(tab_dir)) dir.create(tab_dir, recursive = TRUE)
+for (d in c("paper/figures", "paper/rj/figures", "paper/slides/figures")) {
+  dir.create(d, recursive = TRUE, showWarnings = FALSE)
+}
+save_figure <- function(name, plot, height = 3.2) {
+  file <- file.path("paper/figures", name)
+  ggsave(file, plot, width = 5.5, height = height, device = cairo_pdf)
+  file.copy(file, file.path("paper/rj/figures", name), overwrite = TRUE)
+  file.copy(file, file.path("paper/slides/figures", name), overwrite = TRUE)
+}
 
-# Okabe-Ito palette
 ok_blue   <- "#0072B2"
 ok_orange <- "#E69F00"
 ok_green  <- "#009E73"
 ok_red    <- "#D55E00"
 ok_purple <- "#CC79A7"
-ok_yellow <- "#F0E442"
 ok_sky    <- "#56B4E9"
 ok_grey   <- "#999999"
-
 fam <- "HelveticaNeue"
 
 theme_wp <- function(base_size = 10) {
   theme_bw(base_size = base_size, base_family = fam) +
     theme(
-      plot.title = element_blank(),
-      plot.subtitle = element_blank(),
-      plot.caption = element_blank(),
-      panel.border = element_blank(),
+      plot.title = element_blank(), plot.subtitle = element_blank(),
+      plot.caption = element_blank(), panel.border = element_blank(),
       panel.grid.minor = element_blank(),
       panel.grid.major.x = element_blank(),
       panel.grid.major.y = element_line(linewidth = 0.25, colour = "grey85"),
@@ -50,8 +50,7 @@ theme_wp <- function(base_size = 10) {
       axis.ticks.length = unit(2.5, "pt"),
       axis.text = element_text(size = base_size, colour = "grey20"),
       axis.title = element_text(size = base_size, colour = "grey20"),
-      legend.position = "bottom",
-      legend.title = element_blank(),
+      legend.position = "bottom", legend.title = element_blank(),
       legend.text = element_text(size = base_size - 1, family = fam),
       legend.key.height = unit(10, "pt"),
       legend.key.width = unit(22, "pt"),
@@ -60,469 +59,302 @@ theme_wp <- function(base_size = 10) {
       plot.margin = margin(6, 10, 6, 6)
     )
 }
+percent <- function(x) paste0(x, "%")
+years <- scale_x_date(expand = expansion(mult = c(0, 0.02)),
+                      date_breaks = "2 years", date_labels = "%Y")
 
-tex_esc <- function(x) gsub("_", "\\\\_", as.character(x))
-
-# 12-month rolling mean helper; leaves NAs at the start.
-rollmean12 <- function(x) {
-  n <- length(x)
-  out <- rep(NA_real_, n)
-  for (i in 12:n) out[i] <- mean(x[(i - 11):i], na.rm = TRUE)
-  out
+# ---- UK consumer prices ------------------------------------------------------
+read_dated <- function(file) {
+  x <- read.csv(file.path("paper/data", file))
+  x$date <- as.Date(x$date)
+  x[order(x$date), ]
 }
-
-# -----------------------------------------------------------------------------
-# Build a 10-year monthly CPI panel with a pandemic-era inflation spike.
-# -----------------------------------------------------------------------------
-set.seed(20260418)
-n_months <- 120
-dates <- seq(as.Date("2015-01-01"), by = "month", length.out = n_months)
-
-# Six components (fewer than 10) for a readable stacked-area figure.
-# Weights sum to 1.
-items <- c("Food", "Housing", "Transport", "Energy", "Services", "Other")
-weights <- c(Food = 0.15, Housing = 0.30, Transport = 0.12,
-             Energy = 0.08, Services = 0.20, Other = 0.15)
-
-# Pandemic shock kernel: zero in normal times, positive bump
-# Apr-2021 through Dec-2023.
-shock_kernel <- rep(0, n_months)
-shock_start <- which(format(dates, "%Y-%m") == "2021-04")
-shock_peak  <- which(format(dates, "%Y-%m") == "2022-06")
-shock_end   <- which(format(dates, "%Y-%m") == "2023-12")
-for (t in seq_len(n_months)) {
-  if (t >= shock_start && t <= shock_peak) {
-    shock_kernel[t] <- 0.005 *
-      (t - shock_start + 1) / (shock_peak - shock_start + 1)
-  } else if (t > shock_peak && t <= shock_end) {
-    shock_kernel[t] <- 0.005 *
-      (1 - (t - shock_peak) / (shock_end - shock_peak))
-  }
-}
-
-# Component-specific sensitivity to the pandemic shock.
-shock_sensitivity <- c(Food = 1.0, Housing = 0.5, Transport = 1.8,
-                       Energy = 3.0, Services = 0.4, Other = 0.3)
-
-panel_rows <- vector("list", n_months * length(items))
-k <- 0
-for (i in seq_along(items)) {
-  it <- items[i]
-  base_mean <- 0.0015  # 1.8% baseline annualised
-  base_sd   <- 0.0030
-  for (t in seq_len(n_months)) {
-    k <- k + 1
-    price_change <- base_mean +
-                    shock_sensitivity[it] * shock_kernel[t] +
-                    rnorm(1, 0, base_sd)
-    panel_rows[[k]] <- data.frame(
-      date = dates[t], item = it, weight = weights[it],
-      price_change = price_change
-    )
-  }
-}
-panel <- do.call(rbind, panel_rows)
-panel$item <- factor(panel$item, levels = items)
-
-dec <- ik_decompose(panel)
-
-# Headline YoY-equivalent: smooth 12-month average of monthly, annualised.
-hd <- dec$headline
-hd$headline_smooth_pct <- 100 * 12 * rollmean12(hd$headline_inflation)
-
-# -----------------------------------------------------------------------------
-# Figure 1: headline, core, and HP trend (smoothed, annualised).
-# -----------------------------------------------------------------------------
-core_tm <- ik_core(panel, method = "trimmed_mean", trim = 0.08)
-tr_hp   <- ik_trend(hd$headline_inflation, method = "hp", lambda = 14400)
-
-df1 <- data.frame(
-  date = hd$date,
-  Headline = 100 * 12 * rollmean12(hd$headline_inflation),
-  `Trimmed mean` = 100 * 12 * rollmean12(core_tm$core$core_inflation),
-  `HP trend` = 100 * 12 * tr_hp$trend,
-  check.names = FALSE
-)
-df1_long <- data.frame(
-  date = rep(df1$date, 3),
-  value = c(df1$Headline, df1$`Trimmed mean`, df1$`HP trend`),
-  series = factor(
-    rep(c("Headline", "Trimmed mean", "HP trend"), each = nrow(df1)),
-    levels = c("Headline", "Trimmed mean", "HP trend"))
-)
-
-shock_rect <- data.frame(
-  xmin = dates[shock_start], xmax = dates[shock_end],
-  ymin = -Inf, ymax = Inf
-)
-
-p1 <- ggplot() +
-  geom_rect(data = shock_rect,
-            aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
-            fill = "grey92") +
-  geom_hline(yintercept = 2, linewidth = 0.3, colour = "grey50",
-             linetype = "dashed") +
-  geom_line(data = df1_long,
-            aes(x = date, y = value,
-                colour = series, linewidth = series,
-                linetype = series),
-            na.rm = TRUE) +
-  scale_colour_manual(values = c("Headline" = ok_grey,
-                                 "Trimmed mean" = ok_blue,
-                                 "HP trend" = ok_red)) +
-  scale_linewidth_manual(
-    values = c("Headline" = 0.6,
-               "Trimmed mean" = 0.8,
-               "HP trend" = 0.9),
-    guide = "none") +
-  scale_linetype_manual(
-    values = c("Headline" = "solid",
-               "Trimmed mean" = "solid",
-               "HP trend" = "longdash")) +
-  scale_x_date(expand = c(0, 0), date_breaks = "2 years",
-               date_labels = "%Y") +
-  scale_y_continuous(labels = function(x) paste0(x, "%"),
-                     expand = expansion(mult = c(0.02, 0.1))) +
-  labs(x = NULL, y = "Annualised inflation, 12-month average") +
-  guides(colour = guide_legend(nrow = 1,
-                               override.aes = list(linewidth = 0.8)),
-         linetype = guide_legend(nrow = 1)) +
-  theme_wp(base_size = 10)
-
-ggsave(file.path(fig_dir, "fig1_headline_core_trend.pdf"),
-       p1, width = 5.5, height = 3.2, device = cairo_pdf)
-
-# -----------------------------------------------------------------------------
-# Figure 2: stacked-area decomposition using 12-month rolling contributions.
-# -----------------------------------------------------------------------------
-# Smooth contributions per item.
-cn <- dec$contributions
-cn$contribution_pct <- 100 * 12 * cn$contribution
-cn_smooth <- do.call(rbind, lapply(split(cn, cn$item), function(sub) {
-  sub <- sub[order(sub$date), ]
-  sub$contribution_pct_smooth <- rollmean12(sub$contribution_pct)
-  sub
+official <- read_dated("uk_cpi.csv")
+parts <- read_dated("uk_cpi_divisions.csv")
+panel <- do.call(rbind, lapply(split(parts, parts$item), function(s) {
+  s$price_change <- c(NA, s$index[-1] / head(s$index, -1) - 1)
+  s
 }))
-# Sort items by mean contribution (large at bottom) for clean stacking.
-item_means <- tapply(cn_smooth$contribution_pct_smooth,
-                     cn_smooth$item, mean, na.rm = TRUE)
-stack_order <- names(sort(item_means, decreasing = TRUE))
-cn_smooth$item <- factor(cn_smooth$item, levels = stack_order)
+panel <- panel[panel$date >= as.Date("2015-01-01"), ]
+stopifnot(all(table(panel$date) == 12), !anyNA(panel$price_change))
 
-fig2_palette <- c(ok_blue, ok_orange, ok_red, ok_green, ok_purple, ok_sky)
-names(fig2_palette) <- stack_order
-
-p2 <- ggplot(cn_smooth,
-             aes(x = date, y = contribution_pct_smooth, fill = item)) +
-  geom_area(alpha = 0.9) +
-  geom_hline(yintercept = 2, linewidth = 0.3, colour = "grey40",
-             linetype = "dashed") +
-  scale_fill_manual(values = fig2_palette) +
-  scale_x_date(expand = c(0, 0), date_breaks = "2 years",
-               date_labels = "%Y",
-               limits = c(dates[12], dates[n_months])) +
-  scale_y_continuous(labels = function(x) paste0(x, "%"),
-                     expand = expansion(mult = c(0, 0.05))) +
-  labs(x = NULL, y = "Contribution to annualised headline, 12m average") +
-  guides(fill = guide_legend(nrow = 1)) +
-  theme_wp(base_size = 10)
-
-ggsave(file.path(fig_dir, "fig2_decompose.pdf"),
-       p2, width = 5.5, height = 3.4, device = cairo_pdf)
-
-# -----------------------------------------------------------------------------
-# Figure 3: core-measure comparison (3 methods + headline, smoothed).
-# -----------------------------------------------------------------------------
-core_wm   <- ik_core(panel, method = "weighted_median")
-core_ex   <- ik_core(panel, method = "exclusion",
-                     exclude = c("Food", "Energy"))
-
-to_smooth_pct <- function(df, label) {
-  data.frame(
-    date = df$core$date,
-    value = 100 * 12 * rollmean12(df$core$core_inflation),
-    series = label
-  )
+# Change over 12 months, in per cent, from monthly changes
+over_year <- function(v) {
+  c(rep(NA, 11), vapply(12:length(v), function(k) {
+    100 * (prod(1 + v[(k - 11):k]) - 1)
+  }, numeric(1)))
 }
 
-df3 <- rbind(
-  data.frame(date = hd$date,
-             value = 100 * 12 * rollmean12(hd$headline_inflation),
-             series = "Headline"),
-  to_smooth_pct(core_tm, "Trimmed mean (8%)"),
-  to_smooth_pct(core_wm, "Weighted median"),
-  to_smooth_pct(core_ex, "Exclusion (food+energy)")
+split_up <- ik_decompose(panel)
+headline <- split_up$headline
+rates <- data.frame(date = headline$date,
+                    headline = over_year(headline$headline_inflation))
+rates$published <- official$annual_rate[match(rates$date, official$date)]
+rates$published_core <- official$core_rate[match(rates$date, official$date)]
+
+# ---- Figure 1: contributions over 12 months ----------------------------------
+groups <- c("Housing and fuels" = "Housing and fuels", "Food" = "Food",
+            "Transport" = "Transport",
+            "Restaurants and hotels" = "Restaurants and hotels",
+            "Recreation" = "Recreation")
+contrib <- split_up$contributions
+yearly <- do.call(rbind, lapply(split(contrib, contrib$item), function(s) {
+  s <- s[order(s$date), ]
+  data.frame(date = s$date, item = s$item,
+             value = 100 * as.numeric(stats::filter(s$contribution, rep(1, 12), sides = 1)))
+}))
+yearly <- yearly[!is.na(yearly$value), ]
+yearly$group <- ifelse(yearly$item %in% groups, yearly$item, "Seven others")
+stacked <- aggregate(value ~ date + group, yearly, sum)
+stacked$group <- factor(stacked$group, levels = c(groups, "Seven others"))
+
+# Months as equal steps, so that the bars touch
+month_no <- function(d) {
+  as.integer(format(d, "%Y")) * 12 + as.integer(format(d, "%m")) - 1
+}
+fig1 <- ggplot(stacked, aes(month_no(date), value)) +
+  geom_col(aes(fill = group), width = 1) +
+  geom_hline(yintercept = 0, linewidth = 0.3, colour = "grey25") +
+  geom_line(data = rates[!is.na(rates$headline), ],
+            aes(y = published, colour = "Published"), linewidth = 0.6) +
+  scale_fill_manual(values = setNames(
+    c(ok_blue, ok_orange, ok_red, ok_green, ok_purple, "grey75"),
+    levels(stacked$group))) +
+  scale_colour_manual(values = c("Published" = "black")) +
+  scale_x_continuous(breaks = seq(2016, 2026, 2) * 12, labels = seq(2016, 2026, 2),
+                     expand = expansion(mult = c(0, 0.02))) +
+  scale_y_continuous(breaks = seq(0, 12, 2)) +
+  labs(x = NULL, y = "Percentage points over 12 months") +
+  guides(fill = guide_legend(nrow = 2, order = 1), colour = guide_legend(order = 2)) +
+  theme_wp() +
+  theme(legend.key.width = unit(13, "pt"), legend.text = element_text(size = 8))
+save_figure("fig1_decompose.pdf", fig1, height = 3.6)
+
+# ---- Figure 2 and table: core measures ---------------------------------------
+cores <- list(
+  "Trimmed mean (8%)" = ik_core(panel, "trimmed_mean", trim = 0.08),
+  "Weighted median" = ik_core(panel, "weighted_median"),
+  "Exclusion" = ik_core(panel, "exclusion",
+                        exclude = c("Food", "Alcohol and tobacco", "Housing and fuels")),
+  "Asymmetric trim (24%, 31%)" = ik_core(panel, "asymmetric_trim")
 )
-df3$series <- factor(df3$series,
-                     levels = c("Headline",
-                                "Trimmed mean (8%)",
-                                "Weighted median",
-                                "Exclusion (food+energy)"))
-
-p3 <- ggplot(df3, aes(x = date, y = value,
-                      colour = series,
-                      linewidth = series,
-                      linetype = series)) +
-  geom_line(na.rm = TRUE) +
-  scale_colour_manual(
-    values = c("Headline" = ok_grey,
-               "Trimmed mean (8%)" = ok_blue,
-               "Weighted median" = ok_red,
-               "Exclusion (food+energy)" = ok_green)) +
-  scale_linewidth_manual(
-    values = c("Headline" = 0.55,
-               "Trimmed mean (8%)" = 0.8,
-               "Weighted median" = 0.8,
-               "Exclusion (food+energy)" = 0.8),
-    guide = "none") +
-  scale_linetype_manual(
-    values = c("Headline" = "solid",
-               "Trimmed mean (8%)" = "solid",
-               "Weighted median" = "longdash",
-               "Exclusion (food+energy)" = "dotted")) +
-  scale_x_date(expand = c(0, 0), date_breaks = "2 years",
-               date_labels = "%Y") +
-  scale_y_continuous(labels = function(x) paste0(x, "%")) +
-  labs(x = NULL, y = "Annualised inflation, 12-month average") +
-  guides(colour = guide_legend(nrow = 2,
-                               override.aes = list(linewidth = 0.8)),
-         linetype = guide_legend(nrow = 2)) +
-  theme_wp(base_size = 10)
-
-ggsave(file.path(fig_dir, "fig3_core_comparison.pdf"),
-       p3, width = 5.5, height = 3.2, device = cairo_pdf)
-
-# -----------------------------------------------------------------------------
-# Figure 4: Phillips curve with time-coloured points.
-# -----------------------------------------------------------------------------
-set.seed(20260418)
-n_q <- 40
-q_dates <- seq(as.Date("2015-01-01"), by = "quarter", length.out = n_q)
-base_cycle <- 0.5 * sin(seq(0, 3*pi, length.out = n_q))
-pandemic_idx <- which(q_dates >= as.Date("2020-04-01") &
-                      q_dates <= as.Date("2022-12-01"))
-pandemic_impulse <- rep(0, n_q)
-pandemic_impulse[pandemic_idx] <- c(-3, -2, -1, 0, 0.5, 1.5, 2.5,
-                                    2.0, 1.0, 0.5, 0)[seq_along(pandemic_idx)]
-output_gap <- base_cycle + pandemic_impulse + rnorm(n_q, 0, 0.3)
-infl_pct <- 2 + 0.45 * output_gap + rnorm(n_q, 0, 0.6)
-ph <- ik_phillips(infl_pct / 100, output_gap, type = "traditional")
-
-df4 <- data.frame(
-  output_gap = output_gap, infl = infl_pct,
-  year = as.numeric(format(q_dates, "%Y"))
+core_rates <- lapply(cores, function(x) over_year(x$core$core_inflation))
+lines2 <- rbind(
+  data.frame(date = rates$date, value = rates$headline, series = "Headline"),
+  do.call(rbind, lapply(names(core_rates), function(n) {
+    data.frame(date = rates$date, value = core_rates[[n]], series = n)
+  }))
 )
+lines2 <- lines2[!is.na(lines2$value), ]
+lines2$series <- factor(lines2$series, levels = unique(lines2$series))
+fig2 <- ggplot(lines2, aes(date, value, colour = series, linewidth = series,
+                           linetype = series)) +
+  geom_line() +
+  scale_colour_manual(values = setNames(
+    c("grey40", ok_blue, ok_red, ok_green, ok_purple), levels(lines2$series))) +
+  scale_linewidth_manual(values = setNames(c(1, .7, .7, .7, .7), levels(lines2$series))) +
+  scale_linetype_manual(values = setNames(
+    c("solid", "solid", "longdash", "dotdash", "dashed"), levels(lines2$series))) +
+  years + scale_y_continuous(labels = percent, breaks = seq(0, 12, 2)) +
+  labs(x = NULL, y = "Change over 12 months") +
+  guides(colour = guide_legend(nrow = 2)) +
+  theme_wp()
+save_figure("fig2_core.pdf", fig2, height = 3.5)
 
-p4 <- ggplot(df4, aes(x = output_gap, y = infl)) +
-  geom_hline(yintercept = 2, linewidth = 0.3, colour = "grey70",
-             linetype = "dashed") +
-  geom_vline(xintercept = 0, linewidth = 0.3, colour = "grey70",
-             linetype = "dashed") +
-  geom_smooth(method = "lm", se = TRUE,
-              colour = ok_red, fill = "grey85",
-              linewidth = 0.5, alpha = 0.4) +
-  geom_point(aes(fill = year),
-             shape = 21, colour = "white", size = 2.6,
-             stroke = 0.3, alpha = 0.95) +
-  scale_fill_gradient(low = ok_sky, high = ok_red,
-                      breaks = c(2016, 2020, 2024),
+describe <- function(name, v) {
+  k <- which.max(v)
+  data.frame(name = name, mean = mean(v, na.rm = TRUE), sd = sd(v, na.rm = TRUE),
+             peak = max(v, na.rm = TRUE), when = format(rates$date[k], "%b %Y"),
+             cor = cor(v, rates$headline, use = "complete.obs"))
+}
+core_table <- rbind(
+  do.call(rbind, lapply(names(core_rates), function(n) describe(n, core_rates[[n]]))),
+  describe("Headline", rates$headline)
+)
+tex <- function(x) gsub("([%&_])", "\\\\\\1", x)
+rows <- sprintf("%s & %.2f & %.2f & %.2f & %s & %.3f \\\\", tex(core_table$name),
+                core_table$mean, core_table$sd, core_table$peak, core_table$when,
+                core_table$cor)
+table_tex <- c("\\begin{tabular}{lrrrlr}", "\\toprule",
+               "Measure & Mean & SD & Peak & Month of peak & Correlation \\\\",
+               "\\midrule", rows[-length(rows)], "\\midrule", rows[length(rows)],
+               "\\bottomrule", "\\end{tabular}")
+dir.create("paper/rj/tables", showWarnings = FALSE)
+writeLines(table_tex, "paper/rj/tables/compare.tex")
+
+breadth <- ik_diffusion(panel)$diffusion
+breadth_year <- tapply(breadth$diffusion_index, format(breadth$date, "%Y"), mean)
+
+# ---- Figure 3: persistence and half-life -------------------------------------
+since97 <- official[official$date >= as.Date("1997-01-01"), ]
+y <- since97$annual_rate
+sum_ar <- ik_persistence(y, "sum_ar")
+half <- ik_persistence(y, "half_life")
+root <- ik_persistence(y, "largest_root")$value
+root_only <- log(0.5) / log(root)
+response <- c(1, stats::ARMAtoMA(ar = half$ar_coefficients, lag.max = 48))
+irf <- data.frame(month = 0:48,
+                  value = c(response, root^(0:48)),
+                  series = rep(c("Response of the fitted AR(4)",
+                                 "Decay at the largest root alone"), each = 49))
+irf$series <- factor(irf$series, levels = unique(irf$series))
+fig3 <- ggplot(irf, aes(month, value, colour = series, linetype = series)) +
+  geom_hline(yintercept = 0.5, linewidth = 0.3, colour = "grey50", linetype = "dashed") +
+  geom_line(linewidth = 0.8) +
+  annotate("point", x = c(half$value, root_only), y = 0.5, size = 2.4,
+           colour = c(ok_blue, ok_red)) +
+  annotate("text", x = c(half$value + 1, root_only - 1), y = c(0.56, 0.44),
+           hjust = c(0, 1), size = 3.1, family = fam, colour = c(ok_blue, ok_red),
+           label = sprintf("%.1f months", c(half$value, root_only))) +
+  scale_colour_manual(values = c(ok_blue, ok_red)) +
+  scale_linetype_manual(values = c("solid", "longdash")) +
+  scale_x_continuous(breaks = seq(0, 48, 12), expand = expansion(mult = c(0, 0.02))) +
+  scale_y_continuous(limits = c(0, NA), breaks = seq(0, 1.25, 0.25)) +
+  labs(x = "Months after the shock", y = "Effect of a shock of 1 point") +
+  theme_wp()
+save_figure("fig3_halflife.pdf", fig3)
+
+# ---- Figure 4: Phillips curve ------------------------------------------------
+quarter <- function(d) paste(format(d, "%Y"), quarters(d))
+full <- names(which(table(quarter(official$date)) == 3))
+level <- tapply(official$index, quarter(official$date), mean)[full]
+stopifnot(!is.unsorted(full))
+inflation_q <- 100 * (level / c(rep(NA, 4), head(level, -4)) - 1)
+work <- read_dated("uk_unemployment.csv")
+work$inflation <- as.numeric(inflation_q[quarter(work$date)])
+work <- work[work$date >= as.Date("1997-01-01") & !is.na(work$inflation), ]
+ols <- ik_phillips(work$inflation, work$value)
+hac <- ik_phillips(work$inflation, work$value, robust_se = "HAC")
+line <- data.frame(slope = ols$slope_estimate)
+line$intercept <- mean(ols$.inflation) - line$slope * mean(ols$.slack)
+fig4 <- ggplot(work, aes(value, inflation)) +
+  geom_abline(data = line, aes(slope = slope, intercept = intercept),
+              colour = ok_red, linewidth = 0.7) +
+  geom_point(aes(fill = as.numeric(format(date, "%Y"))), shape = 21,
+             colour = "white", size = 2.4, stroke = 0.3) +
+  scale_fill_gradient(low = ok_sky, high = "#08306B", breaks = c(2000, 2010, 2020),
                       name = "Year") +
-  scale_y_continuous(labels = function(x) paste0(x, "%")) +
-  labs(x = "Output gap (percentage points)",
-       y = "Quarterly inflation") +
+  scale_x_continuous(labels = percent) + scale_y_continuous(labels = percent) +
+  labs(x = "Unemployment rate", y = "Inflation over the year") +
   guides(fill = guide_colourbar(barwidth = 9, barheight = 0.5,
-                                title.position = "left",
-                                title.vjust = 0.9)) +
-  theme_wp(base_size = 10) +
-  theme(legend.position = "bottom",
-        legend.title = element_text(size = 9, family = fam,
-                                     colour = "grey20"),
-        legend.direction = "horizontal")
+                                title.position = "left", title.vjust = 0.9)) +
+  theme_wp() +
+  theme(legend.title = element_text(size = 9, family = fam, colour = "grey20"))
+save_figure("fig4_phillips.pdf", fig4)
 
-ggsave(file.path(fig_dir, "fig4_phillips.pdf"),
-       p4, width = 5.5, height = 3.2, device = cairo_pdf)
-
-cat(sprintf("fig4: slope = %.3f, R^2 = %.3f\n",
-            ph$slope_estimate * 100, ph$r_squared))
-
-# -----------------------------------------------------------------------------
-# Figure 5: Mincer-Zarnowitz scatter.
-# -----------------------------------------------------------------------------
-set.seed(20260418)
-realised <- df1$Headline
-valid_idx <- which(!is.na(realised))
-# Construct a less-noisy biased forecast: attenuated + drift.
-fc <- 0.5 * realised[valid_idx] + 1.0 + rnorm(length(valid_idx), 0, 0.4)
-y <- realised[valid_idx]
-
-fe <- ik_forecast_eval(actual = y / 100, forecast = fc / 100)
-alpha <- fe$coefficients["alpha"] * 100
-beta  <- fe$coefficients["beta"]
-
-df5 <- data.frame(forecast = fc, realised = y)
-
-# Place annotation in a corner where there are no points, using a
-# white-boxed label for legibility over the gridlines.
-label_text <- sprintf(
-  "Mincer-Zarnowitz\nalpha = %.2f%%  (bias)\nbeta  = %.2f    (slope)\np = %.2g",
-  alpha, beta, fe$p_value)
-
-# Put annotation in top-left corner where no points or fit-line sit.
-xr <- range(df5$forecast); yr <- range(df5$realised)
-ann_x <- xr[1] + 0.02 * diff(xr)
-ann_y <- yr[2] - 0.02 * diff(yr)
-
-p5 <- ggplot(df5, aes(x = forecast, y = realised)) +
-  geom_abline(slope = 1, intercept = 0, linewidth = 0.35,
-              colour = "grey55", linetype = "dashed") +
-  geom_smooth(method = "lm", se = TRUE,
-              colour = ok_red, fill = "grey85",
-              linewidth = 0.6, alpha = 0.4) +
-  geom_point(colour = ok_blue, size = 2.0, alpha = 0.85) +
-  annotate("label",
-           x = ann_x, y = ann_y, label = label_text,
-           family = fam, size = 3.0, colour = "grey20",
-           fill = "white", label.size = 0.25,
-           hjust = 0, vjust = 1, lineheight = 1.05) +
-  scale_x_continuous(labels = function(x) paste0(x, "%")) +
-  scale_y_continuous(labels = function(x) paste0(x, "%")) +
-  labs(x = "Forecast", y = "Realised inflation (12m average)") +
-  theme_wp(base_size = 10)
-
-ggsave(file.path(fig_dir, "fig5_mz.pdf"),
-       p5, width = 5.5, height = 3.2, device = cairo_pdf)
-
-cat(sprintf("fig5: alpha = %.3f, beta = %.3f, p = %.3g\n",
-            alpha, beta, fe$p_value))
-
-# -----------------------------------------------------------------------------
-# Figure 6: real US CPI data from FRED, headline vs core vs HP trend.
-# -----------------------------------------------------------------------------
-# Read pre-downloaded CSVs to keep the figure script fully reproducible
-# without requiring a network call at render time.
-cpi <- read.csv("paper/data/CPIAUCSL.csv")
-core_cpi <- read.csv("paper/data/CPILFESL.csv")
-cpi$date <- as.Date(cpi$observation_date)
-core_cpi$date <- as.Date(core_cpi$observation_date)
-# Restrict to 2015 onwards to match the synthetic window.
-cpi <- cpi[cpi$date >= as.Date("2014-12-01") &
-           cpi$date <= as.Date("2026-03-01"), ]
-core_cpi <- core_cpi[core_cpi$date >= as.Date("2014-12-01") &
-                     core_cpi$date <= as.Date("2026-03-01"), ]
-
-# Year-over-year percent change.
-yoy_pct <- function(index) {
-  n <- length(index)
-  out <- rep(NA_real_, n)
-  out[13:n] <- 100 * (index[13:n] / index[1:(n - 12)] - 1)
-  out
-}
-
-cpi$yoy      <- yoy_pct(cpi$CPIAUCSL)
-core_cpi$yoy <- yoy_pct(core_cpi$CPILFESL)
-
-# HP trend on the YoY headline, monthly lambda 14400.
-hp_real <- ik_trend(cpi$yoy[!is.na(cpi$yoy)] / 100,
-                    method = "hp", lambda = 14400)
-cpi_valid <- cpi[!is.na(cpi$yoy), ]
-cpi_valid$hp_trend <- 100 * hp_real$trend
-
-# Persistence on the YoY inflation series.
-persist <- ik_persistence(cpi_valid$yoy, method = "sum_ar", ic = "bic")
-
-df6 <- rbind(
-  data.frame(date = cpi_valid$date,
-             value = cpi_valid$yoy, series = "Headline YoY"),
-  data.frame(date = core_cpi$date[!is.na(core_cpi$yoy)],
-             value = core_cpi$yoy[!is.na(core_cpi$yoy)],
-             series = "Core YoY (ex food+energy)"),
-  data.frame(date = cpi_valid$date,
-             value = cpi_valid$hp_trend, series = "HP trend")
+# ---- Figure 5: trend ---------------------------------------------------------
+hp <- ik_trend(y, "hp", frequency = "monthly", lambda = 129600)
+bn <- ik_trend(y, "beveridge_nelson")
+lines5 <- data.frame(
+  date = rep(since97$date, 3),
+  value = c(y, hp$trend, bn$trend),
+  series = factor(rep(c("CPI inflation", "Hodrick-Prescott", "Beveridge-Nelson"),
+                      each = length(y)),
+                  levels = c("CPI inflation", "Hodrick-Prescott", "Beveridge-Nelson"))
 )
-df6$series <- factor(df6$series,
-                     levels = c("Headline YoY",
-                                "Core YoY (ex food+energy)",
-                                "HP trend"))
-
-pandemic_real <- data.frame(
-  xmin = as.Date("2021-04-01"),
-  xmax = as.Date("2023-12-01"),
-  ymin = -Inf, ymax = Inf
-)
-
-p6 <- ggplot() +
-  geom_rect(data = pandemic_real,
-            aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
-            fill = "grey92") +
-  geom_hline(yintercept = 2, linewidth = 0.3, colour = "grey50",
-             linetype = "dashed") +
-  geom_line(data = df6,
-            aes(x = date, y = value,
-                colour = series, linewidth = series,
-                linetype = series)) +
-  scale_colour_manual(values = c("Headline YoY" = ok_grey,
-                                 "Core YoY (ex food+energy)" = ok_blue,
-                                 "HP trend" = ok_red)) +
-  scale_linewidth_manual(
-    values = c("Headline YoY" = 0.55,
-               "Core YoY (ex food+energy)" = 0.85,
-               "HP trend" = 0.9),
-    guide = "none") +
-  scale_linetype_manual(
-    values = c("Headline YoY" = "solid",
-               "Core YoY (ex food+energy)" = "solid",
-               "HP trend" = "longdash")) +
-  scale_x_date(expand = c(0, 0), date_breaks = "2 years",
+fig5 <- ggplot(lines5[!is.na(lines5$value), ],
+               aes(date, value, colour = series, linewidth = series)) +
+  geom_line() +
+  scale_colour_manual(values = c("grey60", ok_red, ok_blue)) +
+  scale_linewidth_manual(values = c(0.9, 0.8, 0.5)) +
+  scale_x_date(expand = expansion(mult = c(0, 0.02)), date_breaks = "5 years",
                date_labels = "%Y") +
-  scale_y_continuous(labels = function(x) paste0(x, "%"),
-                     expand = expansion(mult = c(0.02, 0.1))) +
-  labs(x = NULL, y = "Annualised inflation (year-over-year)") +
-  guides(colour = guide_legend(nrow = 1,
-                               override.aes = list(linewidth = 0.8)),
-         linetype = guide_legend(nrow = 1)) +
-  theme_wp(base_size = 10)
+  scale_y_continuous(labels = percent, breaks = seq(0, 12, 2)) +
+  labs(x = NULL, y = "Change over 12 months") +
+  theme_wp()
+save_figure("fig5_trend.pdf", fig5)
 
-ggsave(file.path(fig_dir, "fig6_fred.pdf"),
-       p6, width = 5.5, height = 3.2, device = cairo_pdf)
+# ---- Figure 6: is last year's inflation a good forecast? ---------------------
+since05 <- official[official$date >= as.Date("2005-01-01"), ]
+actual <- since05$annual_rate
+last_year <- official$annual_rate[match(since05$date, official$date) - 12]
+target <- rep(2, length(actual))
+bias12 <- ik_forecast_eval(actual, last_year, "bias", horizon = 12)
+bias1 <- ik_forecast_eval(actual, last_year, "bias")
+eff12 <- ik_forecast_eval(actual, last_year, "efficiency", horizon = 12)
+dm12 <- ik_forecast_eval(actual, last_year, "dm", forecast2 = target, horizon = 12)
+rmse <- function(f) sqrt(mean((actual - f)^2))
+fig6 <- ggplot(data.frame(f = last_year, a = actual), aes(f, a)) +
+  geom_abline(slope = 1, intercept = 0, linewidth = 0.4, colour = "grey50",
+              linetype = "dashed") +
+  geom_abline(slope = bias12$coefficients[["beta"]],
+              intercept = bias12$coefficients[["alpha"]],
+              colour = ok_red, linewidth = 0.8) +
+  geom_point(colour = ok_blue, size = 1.6, alpha = 0.6) +
+  scale_x_continuous(labels = percent) + scale_y_continuous(labels = percent) +
+  labs(x = "Inflation a year earlier (the forecast)", y = "Inflation") +
+  theme_wp()
+save_figure("fig6_forecast.pdf", fig6)
 
-cat(sprintf("fig6: sum-AR persistence = %.3f (ar_order = %d)\n",
-            persist$value, persist$ar_order))
-
-# -----------------------------------------------------------------------------
-# Table: custom comparison of 4 core measures + headline.
-# -----------------------------------------------------------------------------
-core_asym <- ik_core(panel, method = "asymmetric_trim",
-                     trim_lower = 0.08, trim_upper = 0.16)
-methods <- list(
-  `Trimmed mean (8%)` = core_tm,
-  `Weighted median` = core_wm,
-  `Exclusion (food+energy)` = core_ex,
-  `Asymmetric trim (8/16)` = core_asym
+# ---- Numbers for the paper ---------------------------------------------------
+peak <- as.Date("2022-10-01")
+at_peak <- yearly[yearly$date == peak, ]
+N <- list(
+  version = as.character(packageVersion("inflationkit")),
+  first = min(rates$date), last = max(rates$date),
+  gap_month = max(abs(headline$headline_inflation -
+    (official$index / c(NA, head(official$index, -1)) - 1)[
+      match(headline$date, official$date)])) * 100,
+  gap_year = max(abs(rates$headline - rates$published), na.rm = TRUE),
+  peak_built = rates$headline[rates$date == peak],
+  peak_published = rates$published[rates$date == peak],
+  peak_parts = setNames(at_peak$value, at_peak$item),
+  peak_added = sum(at_peak$value),
+  core = core_table,
+  published_core_peak = max(rates$published_core, na.rm = TRUE),
+  published_core_when = format(rates$date[which.max(rates$published_core)], "%B %Y"),
+  breadth = breadth_year,
+  ar_order = half$ar_order, sum_ar = sum_ar$value, half_life = half$value,
+  root = root, root_only = root_only,
+  response_top = max(response), response_month = which.max(response) - 1,
+  n_months = length(y),
+  slope = ols$slope_estimate, p_ols = ols$p_values[["slack"]],
+  p_hac = hac$p_values[["slack"]], n_quarters = ols$n_obs,
+  first_q = quarter(min(work$date)), last_q = quarter(max(work$date)),
+  hp_peak = hp$trend[since97$date == peak], bn_peak = bn$trend[since97$date == peak],
+  alpha = bias12$coefficients[["alpha"]], beta = bias12$coefficients[["beta"]],
+  p_bias12 = bias12$p_value, p_bias1 = bias1$p_value,
+  gamma = eff12$coefficients[["gamma"]], p_eff12 = eff12$p_value,
+  p_dm = dm12$p_value, rmse_last = rmse(last_year), rmse_target = rmse(target),
+  n_forecasts = length(actual)
 )
+saveRDS(N, "paper/rj/numbers.rds")
 
-tab_lines <- c(
-  "\\begin{tabular}{lrrrr}",
-  "\\toprule",
-  "Core measure & Mean & SD & Pandemic-peak max & Correlation with headline \\\\",
-  "\\midrule"
+# ---- Claims made in words ----------------------------------------------------
+only_core <- core_table[core_table$name != "Headline", ]
+all_row <- core_table[core_table$name == "Headline", ]
+ordered_parts <- names(sort(N$peak_parts, decreasing = TRUE))
+stopifnot(
+  # The month of the peak is right in the official series too
+  official$date[which.max(ifelse(official$date > as.Date("2015-01-01"),
+                                 official$annual_rate, NA))] == peak,
+  N$gap_month < 0.11, N$gap_year < 0.13,
+  # All four core measures have a lower average, spread and peak
+  all(only_core$mean < all_row$mean), all(only_core$sd < all_row$sd),
+  all(only_core$peak < all_row$peak),
+  only_core$name[which.min(only_core$peak)] == "Asymmetric trim (24%, 31%)",
+  only_core$name[which.max(only_core$peak)] == "Trimmed mean (8%)",
+  only_core$name[which.min(only_core$mean)] == "Asymmetric trim (24%, 31%)",
+  all_row$mean - min(only_core$mean) > 0.9,
+  # What drove the peak
+  identical(ordered_parts[1:3], c("Housing and fuels", "Food", "Transport")),
+  sum(sort(N$peak_parts, decreasing = TRUE)[1:3]) > 0.55 * sum(N$peak_parts),
+  sum(sort(N$peak_parts, decreasing = TRUE)[1:3]) < 0.65 * sum(N$peak_parts),
+  names(which.max(N$breadth)) == "2022",
+  # Persistence
+  N$ar_order == 4, N$half_life > 24, N$root_only < 12,
+  # No sign of a Phillips curve
+  N$p_ols > 0.5, N$p_hac > 0.5,
+  # Forecasts
+  N$p_bias1 < 1e-20, N$p_bias12 < 0.01, N$beta < 0.5, N$p_dm > 0.5,
+  N$p_eff12 > 0.5, N$rmse_target < N$rmse_last
 )
-headline_vec <- 100 * 12 * hd$headline_inflation
-for (nm in names(methods)) {
-  m <- methods[[nm]]
-  vals <- 100 * 12 * m$core$core_inflation
-  tab_lines <- c(tab_lines,
-    sprintf("%s & %.2f & %.2f & %.2f & %.3f \\\\",
-            tex_esc(nm),
-            mean(vals, na.rm = TRUE),
-            sd(vals, na.rm = TRUE),
-            max(vals, na.rm = TRUE),
-            cor(vals, headline_vec, use = "complete.obs")))
-}
-tab_lines <- c(tab_lines, "\\midrule",
-  sprintf("Headline & %.2f & %.2f & %.2f & %.3f \\\\",
-          mean(headline_vec), sd(headline_vec),
-          max(headline_vec), 1.000))
-tab_lines <- c(tab_lines, "\\bottomrule", "\\end{tabular}")
-writeLines(tab_lines, file.path(tab_dir, "compare.tex"))
+# ---- QR code on the last slide: opens the paper on GitHub ---------------------
+png("paper/slides/figures/qrcode_paper.png", width = 800, height = 800, res = 300)
+par(mar = rep(0, 4))
+plot(qrcode::qr_code(paste0("https://github.com/charlescoverdale/inflationkit/",
+                            "blob/main/paper/rj/RJwrapper.pdf"), ecl = "M"))
+invisible(dev.off())
 
-cat("\n--- done ---\n")
+print(core_table)
+str(N[!names(N) %in% c("core", "breadth")])

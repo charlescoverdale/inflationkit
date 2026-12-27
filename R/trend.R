@@ -12,10 +12,11 @@
 #'   `lambda = NULL`) and moving average window (when `window = NULL`).
 #' @param lambda Numeric or `NULL`. Smoothing parameter for the HP filter. If
 #'   `NULL`, defaults based on `frequency`: 6.25 for annual, 1600 for
-#'   quarterly (Hodrick and Prescott, 1997), or 14400 for monthly
-#'   (Backus and Kehoe, 1992). The annual value follows Ravn and Uhlig (2002),
-#'   whose rule gives 129600 for monthly data: set `lambda = 129600` for a
-#'   monthly trend as smooth as the quarterly and annual defaults.
+#'   quarterly (Hodrick and Prescott, 1997), or 14400 for monthly, a common
+#'   convention (1600 times the square of 3). The annual value follows Ravn and
+#'   Uhlig (2002), whose rule gives 129600 for monthly data: set
+#'   `lambda = 129600` for a monthly trend as smooth as the quarterly and annual
+#'   defaults.
 #' @param window Integer or `NULL`. Window size for the moving average method.
 #'   Defaults to 4 for quarterly, 12 for monthly, or 3 for annual. An even
 #'   window covers `window + 1` periods, with half weight on the first and last,
@@ -36,6 +37,11 @@
 #' }
 #'
 #' @references
+#' Beveridge, S. and Nelson, C. R. (1981). "A New Approach to Decomposition of
+#' Economic Time Series into Permanent and Transitory Components with Particular
+#' Attention to Measurement of the 'Business Cycle'." Journal of Monetary
+#' Economics, 7(2), 151-174. \doi{10.1016/0304-3932(81)90040-4}
+#'
 #' Hodrick, R. J. and Prescott, E. C. (1997). "Postwar U.S. Business Cycles:
 #' An Empirical Investigation." Journal of Money, Credit and Banking, 29(1),
 #' 1-16.
@@ -283,14 +289,7 @@ print.ik_trend <- function(x, ...) {
 
 #' @export
 plot.ik_trend <- function(x, ...) {
-  old_par <- par(no.readonly = TRUE)
-  on.exit(par(old_par))
-
-  n <- length(x$original)
-  idx <- seq_len(n)
-
-  ylim <- range(c(x$original, x$trend), na.rm = TRUE)
-  ylim <- ylim + c(-1, 1) * diff(ylim) * 0.1
+  idx <- seq_along(x$original)
 
   method_label <- switch(x$method,
     hp = "Hodrick-Prescott",
@@ -299,24 +298,19 @@ plot.ik_trend <- function(x, ...) {
     moving_average = "Moving Average"
   )
 
-  par(mar = c(4, 4, 3, 1))
-  plot(
-    idx, x$original,
-    type = "l",
-    col = adjustcolor("grey50", 0.7),
-    lwd = 1.5,
-    ylim = ylim,
-    xlab = "Period",
-    ylab = "Inflation",
-    main = paste("Trend Inflation:", method_label),
-    ...
+  old_par <- par(mar = c(4, 4, 3, 1))
+  on.exit(par(old_par))
+  chart_frame(
+    idx, c(x$original, x$trend), list(...), n_legend = 2,
+    xlab = "Period", ylab = "Inflation",
+    main = paste("Trend Inflation:", method_label)
   )
+  lines(idx, x$original, col = "grey60", lwd = 1.5)
   lines(idx, x$trend, col = "#B2182B", lwd = 2.5)
-  grid(col = "grey90")
   legend(
     "topright",
     legend = c("Original", "Trend"),
-    col = c("grey50", "#B2182B"),
+    col = c("grey60", "#B2182B"),
     lwd = c(1.5, 2.5),
     bty = "n"
   )

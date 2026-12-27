@@ -1,19 +1,24 @@
 #' Compute an inflation diffusion index
 #'
 #' Measures the breadth of price increases across CPI components. For each
-#' period, computes the (weighted or unweighted) fraction of items with price
-#' changes exceeding a threshold. A diffusion index above 0.5 indicates that
-#' more than half of items are experiencing above-threshold price increases.
+#' period, computes the share of items with price changes above a threshold, by
+#' weight or by number. With weights (the default), an index above 0.5 means that
+#' items making up more than half of the basket are above the threshold. With
+#' `weighted = FALSE` it means more than half of the items.
 #'
-#' @param data A data.frame containing component-level inflation data.
+#' A period with a missing price change is `NA`, with a warning.
+#'
+#' @param data A data.frame containing component-level inflation data: one row
+#'   per item and period, with price changes as proportions (`0.003` for 0.3%).
 #' @param threshold Character. The threshold rule: `"zero"` (price_change > 0),
-#'   `"mean"` (above the cross-sectional mean), or `"target"` (above an
+#'   `"mean"` (above the unweighted mean across items), or `"target"` (above an
 #'   annualised target rate, converted to the period set by `frequency`).
-#' @param target Numeric. Annualised inflation target (for `"target"` threshold
-#'   only). Default `0.02` (2%).
+#' @param target Numeric. Annualised inflation target as a proportion (for the
+#'   `"target"` threshold only). Default `0.02` (2%).
 #' @param weighted Logical. If `TRUE` (default), compute the weighted fraction.
 #'   If `FALSE`, compute the simple (unweighted) fraction.
-#' @param date_col Character. Name of the date column. Default `"date"`.
+#' @param date_col Character. Name of the date column. Default `"date"`. Use
+#'   `Date` values, or text or numbers that sort in time order (`"2015-01"`).
 #' @param item_col Character. Name of the item/component column. Default
 #'   `"item"`.
 #' @param change_col Character. Name of the price change column. Default
@@ -35,7 +40,7 @@
 #' @examples
 #' data <- ik_sample_data("components")
 #'
-#' # Fraction of items with rising prices
+#' # Share of the basket with rising prices
 #' d <- ik_diffusion(data, threshold = "zero")
 #' print(d)
 #' plot(d)
@@ -50,16 +55,20 @@ ik_diffusion <- function(data,
                          frequency = c("monthly", "quarterly", "annual")) {
   threshold <- match.arg(threshold)
   frequency <- match.arg(frequency)
-  validate_data(data, c(date_col, item_col, change_col, weight_col),
-                numeric_cols = c(change_col, weight_col))
-
-  df <- data.frame(
-    date = data[[date_col]],
-    item = data[[item_col]],
-    weight = data[[weight_col]],
-    price_change = data[[change_col]],
-    stringsAsFactors = FALSE
-  )
+  if (threshold == "target") {
+    validate_scalar(target, "target")
+    if (abs(target) >= 1) {
+      cli_abort("{.arg target} is a proportion: use {.code 0.02} for 2%, not {target}.")
+    }
+  } else if (!missing(target)) {
+    cli_warn(
+      "{.arg target} is only used with {.code threshold = \"target\"}, so it is ignored."
+    )
+  }
+  if (!is.logical(weighted) || length(weighted) != 1L || is.na(weighted)) {
+    cli_abort("{.arg weighted} must be {.code TRUE} or {.code FALSE}.")
+  }
+  df <- read_components(data, date_col, item_col, change_col, weight_col)
 
   # Convert annualised target to a rate per period for "target" threshold
   periods <- switch(frequency, monthly = 12, quarterly = 4, annual = 1)
@@ -122,26 +131,17 @@ print.ik_diffusion <- function(x, ...) {
 
 #' @export
 plot.ik_diffusion <- function(x, ...) {
-  old_par <- par(no.readonly = TRUE)
+  dates <- date_position(x$diffusion$date)
+
+  old_par <- par(mar = c(4, 4, 3, 1))
   on.exit(par(old_par))
-
-  dates <- as.Date(x$diffusion$date)
-  vals <- x$diffusion$diffusion_index
-
-  par(mar = c(4, 4, 3, 1))
-  plot(
-    dates, vals,
-    type = "l",
-    col = "#2166AC",
-    lwd = 2,
-    ylim = c(0, 1),
-    xlab = "Date",
-    ylab = "Diffusion Index",
-    main = "Inflation Diffusion Index",
-    ...
+  chart_frame(
+    dates, c(0, 1), utils::modifyList(list(ylim = c(0, 1)), list(...)),
+    time = x$diffusion$date,
+    xlab = "Date", ylab = "Diffusion Index", main = "Inflation Diffusion Index"
   )
   abline(h = 0.5, lty = 2, col = "grey50")
-  grid(col = "grey90")
+  lines(dates, x$diffusion$diffusion_index, col = "#2166AC", lwd = 2)
 
   invisible(x)
 }

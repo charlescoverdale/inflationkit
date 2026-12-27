@@ -7,12 +7,14 @@
 #' Atlanta Fed publishes the result as its sticky-price CPI. Here the split is
 #' yours to choose.
 #'
-#' @param data A data.frame containing component-level inflation data.
+#' @param data A data.frame containing component-level inflation data: one row
+#'   per item and period, with price changes as proportions (`0.003` for 0.3%).
 #' @param classification A named logical vector or a data.frame. If a named
 #'   logical vector, names correspond to item names and `TRUE` indicates sticky.
 #'   If a data.frame, it must have columns `item` (character) and `sticky`
 #'   (logical).
-#' @param date_col Character. Name of the date column. Default `"date"`.
+#' @param date_col Character. Name of the date column. Default `"date"`. Use
+#'   `Date` values, or text or numbers that sort in time order (`"2015-01"`).
 #' @param item_col Character. Name of the item/component column. Default
 #'   `"item"`.
 #' @param change_col Character. Name of the price change column. Default
@@ -22,8 +24,11 @@
 #' @return An S3 object of class `"ik_sticky_flex"` with elements:
 #' \describe{
 #'   \item{result}{data.frame with columns: date, sticky, flexible, headline.
-#'     A group with no items in a period is `NA`.}
-#'   \item{classification}{Named logical vector mapping items to sticky/flexible.}
+#'     `headline` covers the classified items only. A group with no items in a
+#'     period is `NA`, and so is one with a missing price change, with a
+#'     warning.}
+#'   \item{classification}{Named logical vector mapping the items in `data` to
+#'     sticky/flexible.}
 #' }
 #'
 #' @references
@@ -53,8 +58,7 @@ ik_sticky_flexible <- function(data,
                                item_col = "item",
                                change_col = "price_change",
                                weight_col = "weight") {
-  validate_data(data, c(date_col, item_col, change_col, weight_col),
-                numeric_cols = c(change_col, weight_col))
+  df <- read_components(data, date_col, item_col, change_col, weight_col)
 
   # Normalise classification to named logical vector
   if (is.data.frame(classification)) {
@@ -63,7 +67,7 @@ ik_sticky_flexible <- function(data,
         "{.arg classification} data.frame must have columns {.field item} and {.field sticky}."
       )
     }
-    class_vec <- setNames(classification$sticky, classification$item)
+    class_vec <- setNames(classification$sticky, as.character(classification$item))
   } else if (is.logical(classification) && !is.null(names(classification))) {
     class_vec <- classification
   } else {
@@ -75,13 +79,17 @@ ik_sticky_flexible <- function(data,
     )
   }
 
-  df <- data.frame(
-    date = data[[date_col]],
-    item = data[[item_col]],
-    weight = data[[weight_col]],
-    price_change = data[[change_col]],
-    stringsAsFactors = FALSE
-  )
+  # 0 and 1 would pick items by position further down
+  if (!is.logical(class_vec) || anyNA(class_vec)) {
+    cli_abort(
+      "The sticky classification must be {.code TRUE} or {.code FALSE} for every item, with no missing values."
+    )
+  }
+  if (anyDuplicated(names(class_vec))) {
+    cli_abort(
+      "{.field {names(class_vec)[duplicated(names(class_vec))][1L]}} is classified more than once."
+    )
+  }
 
   all_items <- unique(df$item)
   classified_items <- intersect(all_items, names(class_vec))
@@ -137,7 +145,7 @@ ik_sticky_flexible <- function(data,
   structure(
     list(
       result = result,
-      classification = class_vec
+      classification = class_vec[classified_items]
     ),
     class = "ik_sticky_flex"
   )
@@ -166,29 +174,18 @@ print.ik_sticky_flex <- function(x, ...) {
 
 #' @export
 plot.ik_sticky_flex <- function(x, ...) {
-  old_par <- par(no.readonly = TRUE)
+  dates <- date_position(x$result$date)
+
+  old_par <- par(mar = c(4, 4, 3, 1))
   on.exit(par(old_par))
-
-  dates <- as.Date(x$result$date)
-  ylim <- range(
-    c(x$result$sticky, x$result$flexible), na.rm = TRUE
+  chart_frame(
+    dates, c(x$result$sticky, x$result$flexible), list(...),
+    time = x$result$date, n_legend = 2,
+    xlab = "Date", ylab = "Inflation",
+    main = "Sticky vs Flexible Price Inflation"
   )
-  ylim <- ylim + c(-1, 1) * diff(ylim) * 0.1
-
-  par(mar = c(4, 4, 3, 1))
-  plot(
-    dates, x$result$sticky,
-    type = "l",
-    col = "#B2182B",
-    lwd = 2,
-    ylim = ylim,
-    xlab = "Date",
-    ylab = "Inflation",
-    main = "Sticky vs Flexible Price Inflation",
-    ...
-  )
+  lines(dates, x$result$sticky, col = "#B2182B", lwd = 2)
   lines(dates, x$result$flexible, col = "#2166AC", lwd = 2)
-  grid(col = "grey90")
   legend(
     "topright",
     legend = c("Sticky", "Flexible"),

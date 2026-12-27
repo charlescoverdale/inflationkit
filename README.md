@@ -1,18 +1,31 @@
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
 # inflationkit
 
 <!-- badges: start -->
-[![CRAN status](https://www.r-pkg.org/badges/version/inflationkit)](https://CRAN.R-project.org/package=inflationkit)
-[![CRAN downloads](https://cranlogs.r-pkg.org/badges/inflationkit)](https://CRAN.R-project.org/package=inflationkit)
-[![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/inflationkit)](https://CRAN.R-project.org/package=inflationkit)
-[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+
+[![CRAN
+status](https://www.r-pkg.org/badges/version/inflationkit)](https://CRAN.R-project.org/package=inflationkit)
+[![CRAN
+downloads](https://cranlogs.r-pkg.org/badges/inflationkit)](https://CRAN.R-project.org/package=inflationkit)
+[![Total
+Downloads](https://cranlogs.r-pkg.org/badges/grand-total/inflationkit)](https://CRAN.R-project.org/package=inflationkit)
+[![R-CMD-check](https://github.com/charlescoverdale/inflationkit/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/inflationkit/actions/workflows/R-CMD-check.yaml)
+[![Lifecycle:
+stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
+[![License:
+MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-An R package for inflation analysis. Decompose headline inflation into component contributions, compute core measures (trimmed mean, weighted median, exclusion-based), estimate how persistent inflation is, fit Phillips curves, and extract the underlying trend from noisy price data.
+An R package for inflation analysis. Decompose headline inflation into
+component contributions, compute core measures (trimmed mean, weighted
+median, exclusion-based), estimate how persistent inflation is, fit
+Phillips curves, and extract the underlying trend from noisy price data.
 
 ## Installation
 
-```r
+``` r
 install.packages("inflationkit")
 
 # Or install the development version from GitHub
@@ -20,93 +33,161 @@ install.packages("inflationkit")
 devtools::install_github("charlescoverdale/inflationkit")
 ```
 
-```r
-library(inflationkit)
-
-# Built-in sample data: 10 CPI components, 120 months
-d <- ik_sample_data("components")
-head(d)
-#>        date item weight price_change
-#>  2015-01-01 Food   0.15     0.008484
-#>  2015-02-01 Food   0.15     0.000741
-#>  2015-03-01 Food   0.15     0.004453
-#> ...
-
-# What is driving inflation?
-decomp <- ik_decompose(d)
-plot(decomp)
-```
-
-
 ## Why inflationkit?
 
-Headline inflation is noisy. Food and energy prices swing month to month, making it hard to tell whether inflation is genuinely rising or just reacting to a temporary shock. Central banks solve this by computing "core" measures (trimmed means, weighted medians, exclusion-based indices) and studying persistence, diffusion, and trend. These are standard tools in every central bank research department, but there is no general-purpose R package for any of them. The only CRAN package with "inflation" in its name (`Inflation`) is Brazil-specific and has not been updated since 2017.
+Headline inflation is noisy. Food and energy prices swing from month to
+month, which makes it hard to tell whether inflation is rising or
+reacting to a temporary shock. “Core” measures (trimmed means, weighted
+medians, indices that leave items out), persistence, diffusion and trend
+estimates are the usual ways to look through that noise.
 
-`inflationkit` fills this gap. You bring CPI component data from any country, and the package handles decomposition, core measures, persistence estimation, Phillips curves, trend extraction, and forecast evaluation. Functions accept any column names, so you can plug in your own dataset without reshaping it first.
+In R these tools are scattered. The CRAN package
+[Inflation](https://CRAN.R-project.org/package=Inflation) (last updated
+in 2017) computes core measures. Filters and forecast tests sit in
+general time-series packages such as
+[mFilter](https://CRAN.R-project.org/package=mFilter) and
+[forecast](https://CRAN.R-project.org/package=forecast). `inflationkit`
+puts them in one place, for price data from any country.
 
+## A worked example: UK inflation
+
+This builds UK consumer price inflation from its 12 divisions, with
+prices and basket weights from the Office for National Statistics
+through the [ons](https://CRAN.R-project.org/package=ons) package.
+
+``` r
+library(ons)
+library(inflationkit)
+
+divisions <- data.frame(
+  item   = c("Food", "Alcohol and tobacco", "Clothing", "Housing and fuels",
+             "Household goods", "Health", "Transport", "Communication",
+             "Recreation", "Education", "Restaurants and hotels", "Other"),
+  index  = c("D7BU", "D7BV", "D7BW", "D7BX", "D7BY", "D7BZ",
+             "D7C2", "D7C3", "D7C4", "D7C5", "D7C6", "D7C7"),
+  weight = c("CHZR", "CHZS", "CHZT", "CHZU", "CHZV", "CHZW",
+             "CHZX", "CHZY", "CHZZ", "CJUU", "CJUV", "CJUW")
+)
+
+uk <- do.call(rbind, lapply(seq_len(12), function(i) {
+  price <- ons_get(divisions$index[i])
+  basket <- ons_get(divisions$weight[i])   # one per year, in parts per 1,000
+  year <- match(format(price$date, "%Y"), format(basket$date, "%Y"))
+  data.frame(
+    date = price$date[-1],
+    item = divisions$item[i],
+    weight = basket$value[year][-1] / 1000,
+    price_change = price$value[-1] / head(price$value, -1) - 1
+  )
+}))
+uk <- uk[uk$date >= as.Date("2017-01-01") & uk$date <= as.Date("2026-11-01"), ]
+```
+
+``` r
+drivers <- ik_decompose(uk)
+drivers
+#> 
+#> -- Inflation Decomposition -----------------------------------------------------
+#> * Period: 2017-01-01 to 2026-11-01
+#> * Number of items: 12
+#> * Mean headline inflation: 0.3%
+
+plot(drivers, main = "What moved UK consumer prices each month",
+     ylab = "Contribution (1 = 100%)")
+```
+
+<img src="man/figures/README-uk-decompose-1.png" alt="Stacked bars of the contribution of each of the 12 divisions to monthly UK inflation, December 2024 to November 2026"  />
+
+The headline built this way is within 0.11 percentage points of the
+published monthly figure in every month from January 2017 to November
+2026, and within 0.14 points over any 12 months. It cannot match
+exactly, if only because the indices are published to one decimal place.
 
 ## Examples
 
-### What is driving inflation?
+The rest of this page uses made-up data that comes with the package: 10
+CPI components over 120 months, and quarterly inflation, unemployment
+and output gap over 20 years.
 
-Decompose headline inflation into the weighted contribution of each component. This tells you how many percentage points each category (food, housing, transport, etc.) is adding to the total.
-
-```r
+``` r
 d <- ik_sample_data("components")
-decomp <- ik_decompose(d)
-decomp
-#> -- Inflation Decomposition -----------------------------------------------------
-#> * Period: 2015-01-01 to 2024-12-01
-#> * Number of items: 10
-#> * Mean headline inflation: 0.26%
-
-plot(decomp)  # Stacked bar chart of contributions over time
+head(d)
+#>         date item weight price_change
+#> 1 2015-01-01 Food   0.15     0.008484
+#> 2 2015-02-01 Food   0.15     0.000741
+#> 3 2015-03-01 Food   0.15     0.004453
+#> 4 2015-04-01 Food   0.15     0.005531
+#> 5 2015-05-01 Food   0.15     0.004617
+#> 6 2015-06-01 Food   0.15     0.002576
+h <- ik_sample_data("headline")
+head(h)
+#>         date inflation output_gap unemployment
+#> 1 2005-01-01     2.500      0.000        5.500
+#> 2 2005-04-01     2.275      0.685        5.056
+#> 3 2005-07-01     1.963      0.796        5.303
+#> 4 2005-10-01     2.466      1.313        4.946
+#> 5 2006-01-01     2.760      0.888        5.536
+#> 6 2006-04-01     2.224     -0.073        5.446
 ```
 
 ### How noisy is headline inflation?
 
-Compare four core inflation measures side by side. The trimmed mean and weighted median are distribution-based (they let the data decide what to exclude each month). The exclusion method and asymmetric trim use fixed rules.
+Compare four core measures side by side. The trimmed mean, weighted
+median and asymmetric trim let each month’s distribution decide what to
+leave out. The exclusion method drops the same items every month.
 
-```r
-d <- ik_sample_data("components")
-
-# Cleveland Fed style: symmetric 8% trim
+``` r
+# Cleveland Fed style: 8% off each tail
 tm <- ik_core(d, method = "trimmed_mean", trim = 0.08)
 
-# Weighted median: 50th percentile of price changes
+# Weighted median: the middle of the basket, by weight
 wm <- ik_core(d, method = "weighted_median")
 
 # Exclusion: drop food and transport
 ex <- ik_core(d, method = "exclusion", exclude = c("Food", "Transport"))
 
-# Dallas Fed style: asymmetric trim (24% lower, 31% upper)
+# Dallas Fed style: 24% off the bottom, 31% off the top
 at <- ik_core(d, method = "asymmetric_trim")
 
-# Compare all four on one chart
 comp <- ik_compare(tm, wm, ex, at,
                    labels = c("Trimmed mean", "Weighted median",
                               "Ex food & transport", "Asymmetric trim"))
+comp
+#> 
+#> -- Core Inflation Comparison ---------------------------------------------------
+#> 
+#> -- Summary Statistics --
+#> 
+#> * Trimmed mean: mean = 0.27%, SD = 0.00127
+#> * Weighted median: mean = 0.27%, SD = 0.00158
+#> * Ex food & transport: mean = 0.26%, SD = 0.0014
+#> * Asymmetric trim: mean = 0.25%, SD = 0.00138
+#> * Headline: mean = 0.26%
 plot(comp)
 ```
 
+<img src="man/figures/README-core-1.png" alt="Four core inflation measures and the headline rate, sample data"  />
+
+A core measure is not always calmer than the headline: with only 10
+items the weighted median often rests on a single one.
+
 ### How persistent is inflation?
 
-Measure how quickly inflation returns to its mean after a shock. High persistence means rate hikes take longer to bring inflation down.
+Measure how quickly inflation returns to its mean after a shock. The
+more persistent it is, the longer a shock lasts.
 
-```r
-d <- ik_sample_data("headline")
-
-pers <- ik_persistence(d$inflation, method = "sum_ar")
-pers
+``` r
+ik_persistence(h$inflation, method = "sum_ar")
+#> 
 #> -- Inflation Persistence -------------------------------------------------------
 #> * Method: Sum of AR Coefficients
 #> * AR order: 1
 #> * Persistence value: 0.647
 #> * Moderate persistence (sum of AR coefficients 0.5 to 0.8)
 
-# Half-life: how many quarters until a shock decays by half?
-pers_hl <- ik_persistence(d$inflation, method = "half_life")
-pers_hl
+# Half-life: how many quarters until a shock has halved for good?
+ik_persistence(h$inflation, method = "half_life")
+#> 
 #> -- Inflation Persistence -------------------------------------------------------
 #> * Method: Half-Life
 #> * AR order: 1
@@ -116,229 +197,202 @@ pers_hl
 
 ### Is there a Phillips curve?
 
-Estimate the relationship between inflation and unemployment. A negative slope means higher unemployment is associated with lower inflation.
+Estimate the relationship between inflation and unemployment. A negative
+slope means higher unemployment goes with lower inflation.
 
-```r
-d <- ik_sample_data("headline")
-
-pc <- ik_phillips(d$inflation, d$unemployment, type = "traditional", lags = 4)
+``` r
+pc <- ik_phillips(h$inflation, h$unemployment, type = "traditional", lags = 4)
 pc
+#> 
 #> -- Phillips Curve Estimation ---------------------------------------------------
 #> * Type: Traditional
 #> * Slope estimate: -0.1475 (p = 0.0801) *
 #> * R-squared: 0.4342
 #> * Observations: 76
 
-# Robust standard errors (Newey-West HAC)
-pc_hac <- ik_phillips(d$inflation, d$unemployment,
-                      type = "traditional", lags = 4, robust_se = "HAC")
+# Newey-West standard errors
+ik_phillips(h$inflation, h$unemployment, lags = 4, robust_se = "HAC")
+#> 
+#> -- Phillips Curve Estimation ---------------------------------------------------
+#> * Type: Traditional
+#> * Slope estimate: -0.1475 (p = 0.0293) **
+#> * R-squared: 0.4342
+#> * Observations: 76
 
-plot(pc)  # Scatter plot with fitted line
+plot(pc, xlab = "Unemployment (%)", ylab = "Inflation (%)")
 ```
+
+<img src="man/figures/README-phillips-1.png" alt="Scatter of inflation against unemployment with the estimated slope, sample data"  />
 
 ### What is the inflation trend?
 
-Separate the permanent trend from transitory shocks using the Hodrick-Prescott filter or Beveridge-Nelson decomposition.
+Separate a smooth trend from short-run movements with the
+Hodrick-Prescott filter, or split permanent from transitory changes with
+the Beveridge-Nelson decomposition.
 
-```r
-d <- ik_sample_data("headline")
-
-hp <- ik_trend(d$inflation, method = "hp")
+``` r
+hp <- ik_trend(h$inflation, method = "hp")
 hp
+#> 
 #> -- Trend Inflation -------------------------------------------------------------
 #> * Method: Hodrick-Prescott (lambda = 1600)
 #> * Mean trend: 1.526
 #> * Cycle volatility (SD): 0.3405
 #> * Observations: 80
+plot(hp)
+```
 
-plot(hp)  # Original series with trend overlay
+<img src="man/figures/README-trend-1.png" alt="Inflation and its Hodrick-Prescott trend, sample data"  />
 
-# Beveridge-Nelson decomposition (ARIMA-based)
-bn <- ik_trend(d$inflation, method = "beveridge_nelson")
-plot(bn)
+``` r
+
+bn <- ik_trend(h$inflation, method = "beveridge_nelson")
+bn
+#> 
+#> -- Trend Inflation -------------------------------------------------------------
+#> * Method: Beveridge-Nelson Decomposition
+#> * Mean trend: 1.5139
+#> * Cycle volatility (SD): 0.0444
+#> * Observations: 80
 ```
 
 ### Are these inflation forecasts any good?
 
-Test whether forecasts are unbiased (Mincer-Zarnowitz) or compare two competing forecasts (Diebold-Mariano).
+Test whether forecasts are right on average and move one for one with
+the outcome (Mincer-Zarnowitz), or compare two competing forecasts
+(Diebold-Mariano).
 
-```r
+``` r
 actual <- c(2.1, 2.3, 2.5, 2.2, 2.8, 3.0, 2.7, 2.4)
 forecast1 <- c(2.0, 2.2, 2.3, 2.1, 2.5, 2.8, 2.6, 2.3)
 forecast2 <- c(1.8, 2.0, 2.6, 2.3, 2.4, 3.2, 2.5, 2.1)
 
-# Bias test
-bias <- ik_forecast_eval(actual, forecast1, test = "bias")
-bias
+ik_forecast_eval(actual, forecast1, test = "bias")
+#> 
 #> -- Forecast Evaluation ---------------------------------------------------------
 #> * Test: Mincer-Zarnowitz Bias Test
-#> * Test statistic: 18.8543
+#> * Test statistic: F(2, 6) = 18.8543
 #> * p-value: 0.0026
-#> * Reject H0: forecasts appear biased (alpha != 0 or beta != 1).
+#> * Reject H0 (alpha = 0 and beta = 1): the forecasts are off on average, or move
+#>   too much or too little.
 #> * Coefficients: alpha = -0.179, beta = 1.14
 
-# Diebold-Mariano: is forecast1 better than forecast2?
-dm <- ik_forecast_eval(actual, forecast1, test = "dm", forecast2 = forecast2)
-dm
+# Is forecast1 better than forecast2?
+ik_forecast_eval(actual, forecast1, test = "dm", forecast2 = forecast2)
+#> 
 #> -- Forecast Evaluation ---------------------------------------------------------
 #> * Test: Diebold-Mariano Test
-#> * Test statistic: -2.4607
+#> * Test statistic: t(7) = -2.4607
 #> * p-value: 0.0434
 #> * Forecast 1 is significantly more accurate than Forecast 2.
 #> * Coefficients: mean_loss_diff = -0.0387
 ```
 
+For forecasts made more than one period ahead, set `horizon`: errors
+then overlap, and ordinary standard errors are too small.
 
 ## What data do I need?
 
-Most functions take a data frame with CPI components. Each row is one item in one period. The default column names are `date`, `item`, `weight`, and `price_change`:
+Four functions (`ik_decompose()`, `ik_core()`, `ik_diffusion()` and
+`ik_sticky_flexible()`) take a data frame with one row per item and
+period:
 
 | Column | What it is |
-|--------|-----------|
-| `date` | Date of the observation (e.g. `2024-01-01`) |
-| `item` | Component name (e.g. `"Food"`, `"Housing"`, `"Transport"`) |
-| `weight` | CPI basket weight as a proportion (0.15 = 15%). Should sum to 1 within each date. If they do not, functions normalise them internally. |
-| `price_change` | Period-on-period price change as a decimal (0.003 = 0.3% monthly inflation). Positive means prices are rising. |
+|----|----|
+| `date` | Date of the observation, as a `Date`, or text or a number that sorts in time order (`"2024-01"`, `2024`) |
+| `item` | Component name (e.g. `"Food"`, `"Housing"`, `"Transport"`) |
+| `weight` | Basket weight as a proportion (0.15 = 15%). Should sum to 1 within each period; if not, the functions rescale with a warning. |
+| `price_change` | Price change over the period as a proportion (0.003 = 0.3%). |
 
-If your data uses different column names, every function has `date_col`, `item_col`, `weight_col`, and `change_col` arguments so you can map them:
+If your columns have other names, say which is which:
 
-```r
-# Your data has columns: month, category, share, pct_change
-ik_decompose(my_data,
-             date_col = "month", item_col = "category",
+``` r
+mine <- setNames(d, c("month", "category", "share", "pct_change"))
+ik_decompose(mine, date_col = "month", item_col = "category",
              weight_col = "share", change_col = "pct_change")
+#> 
+#> -- Inflation Decomposition -----------------------------------------------------
+#> * Period: 2015-01-01 to 2024-12-01
+#> * Number of items: 10
+#> * Mean headline inflation: 0.26%
 ```
 
-Some functions (`ik_persistence`, `ik_phillips`, `ik_trend`, `ik_forecast_eval`) take simple numeric vectors instead of a data frame.
-
-### Option 1: Use the built-in sample data
-
-The package includes sample datasets so you can try everything immediately:
-
-```r
-library(inflationkit)
-
-# Component-level data: 10 CPI items, 120 months
-d <- ik_sample_data("components")
-head(d)
-#>        date item weight price_change
-#>  2015-01-01 Food   0.15     0.008484
-#>  2015-02-01 Food   0.15     0.000741
-#>  2015-03-01 Food   0.15     0.004453
-#>  2015-04-01 Food   0.15     0.005531
-#>  2015-05-01 Food   0.15     0.004617
-#>  2015-06-01 Food   0.15     0.002576
-
-# Headline data: quarterly inflation + unemployment
-h <- ik_sample_data("headline")
-head(h)
-#>        date inflation output_gap unemployment
-#>  2005-01-01     2.500      0.000        5.500
-#>  2005-04-01     2.275      0.685        5.056
-#>  2005-07-01     1.963      0.796        5.303
-#>  2005-10-01     2.466      1.313        4.946
-#>  2006-01-01     2.760      0.888        5.536
-#>  2006-04-01     2.224     -0.073        5.446
-```
-
-### Option 2: Pull UK CPI data from the ONS
-
-```r
-# 1. Install the data package (one time)
-install.packages("ons")
-
-# 2. Download CPI series
-library(ons)
-cpi <- ons_cpi(type = "index")   # Headline index only, monthly
-# For components, find each series code with ons_search() and fetch it
-# with ons_get()
-
-# 3. Compute month-on-month price changes and reshape for inflationkit
-library(inflationkit)
-# Your data frame needs: date, item, weight, price_change
-# See ons package documentation for component weights
-```
-
-### Option 3: Pull US CPI data from FRED
-
-```r
-# 1. Install the data package (one time)
-install.packages("fred")
-
-# 2. Get a free API key from https://fred.stlouisfed.org/docs/api/api_key.html
-library(fred)
-fred_set_key("your_api_key_here")
-
-# 3. Download CPI sub-indices
-food    <- fred_series("CPIFABSL")    # Food
-housing <- fred_series("CPIHOSSL")    # Housing
-transport <- fred_series("CPITRNSL")  # Transportation
-
-# 4. Compute month-on-month changes, assign weights, and stack into
-#    a data frame with columns: date, item, weight, price_change
-```
+`ik_compare()` takes results from `ik_core()`. The others
+(`ik_persistence()`, `ik_phillips()`, `ik_trend()`,
+`ik_forecast_eval()`, `ik_breakeven()`) take plain numeric vectors.
 
 ### Where to find CPI data
 
 | Source | Coverage | How to get into R |
-|--------|----------|-------------------|
-| ONS (UK CPI) | United Kingdom | [ons](https://cran.r-project.org/package=ons) |
-| BLS (US CPI) | United States | [fred](https://cran.r-project.org/package=fred) |
-| ECB (HICP) | Euro area | [readecb](https://cran.r-project.org/package=readecb) |
-| OECD | 38 countries | [readoecd](https://cran.r-project.org/package=readoecd) |
-| World Bank | 200+ countries | WDI package |
-| Statistics offices | Any country | Download CSV from national statistics website |
-
+|----|----|----|
+| ONS (UK CPI) | United Kingdom | [ons](https://CRAN.R-project.org/package=ons) |
+| BLS (US CPI) | United States | [fred](https://CRAN.R-project.org/package=fred): for example `CPIUFDSL` (food), `CPIHOSSL` (housing), `CPITRNSL` (transportation) |
+| ECB (HICP) | Euro area | [readecb](https://CRAN.R-project.org/package=readecb) |
+| OECD | OECD members and others | [readoecd](https://CRAN.R-project.org/package=readoecd) |
+| World Bank | Most countries | [WDI](https://CRAN.R-project.org/package=WDI) |
+| Statistics offices | Any country | Download from the national statistics website |
 
 ## Functions
 
 | Function | Description |
-|----------|-------------|
+|----|----|
 | `ik_decompose()` | Weighted contributions of CPI components to headline inflation |
 | `ik_core()` | Core inflation (trimmed mean, weighted median, exclusion, asymmetric trim) |
-| `ik_sticky_flexible()` | Sticky vs flexible price decomposition, on a split you supply |
+| `ik_sticky_flexible()` | Sticky and flexible price inflation, on a split you supply |
 | `ik_persistence()` | Inflation persistence (sum of AR coefficients, half-life, largest root) |
-| `ik_diffusion()` | Diffusion index (fraction of items with rising prices) |
+| `ik_diffusion()` | Diffusion index (share of the basket, or of the items, with rising prices) |
 | `ik_phillips()` | Phillips curve estimation (traditional, expectations-augmented, hybrid) |
 | `ik_breakeven()` | Breakeven inflation from nominal and real bond yields |
 | `ik_trend()` | Trend extraction (HP filter, Beveridge-Nelson, exponential smoothing, moving average) |
-| `ik_forecast_eval()` | Forecast evaluation (Mincer-Zarnowitz bias, Nordhaus efficiency, Diebold-Mariano) |
-| `ik_compare()` | Compare multiple core inflation measures side by side |
-| `ik_sample_data()` | Built-in sample CPI and macro data for examples |
+| `ik_forecast_eval()` | Forecast evaluation (Mincer-Zarnowitz, predictability of errors, Diebold-Mariano) |
+| `ik_compare()` | Compare core inflation measures side by side |
+| `ik_sample_data()` | Made-up CPI and macro data for examples |
 
-All functions return S3 objects with `print()` and `plot()` methods.
-
+Every function except `ik_sample_data()` returns an object with a
+`print()` method. All but `ik_persistence()` and `ik_forecast_eval()`
+also have a `plot()` method, which takes your own titles, axis labels
+and limits.
 
 ## Academic references
 
-The methods implemented in this package are based on:
+- Bryan, M.F. & Cecchetti, S.G. (1994). “Measuring Core Inflation.” In
+  *Monetary Policy*, ed. N.G. Mankiw, University of Chicago Press,
+  195-219. (NBER Working Paper
+  [w4303](https://www.nber.org/papers/w4303))
+- Bryan, M.F. & Meyer, B. (2010). “Are Some Prices in the CPI More
+  Forward Looking Than Others? We Think So.” Federal Reserve Bank of
+  Cleveland, *Economic Commentary* 2010-02.
+  [doi:10.26509/frbc-ec-201002](https://doi.org/10.26509/frbc-ec-201002)
+- Marques, C.R. (2004). “Inflation Persistence: Facts or Artefacts?” ECB
+  Working Paper No. 371.
+- Beveridge, S. & Nelson, C.R. (1981). “A New Approach to Decomposition
+  of Economic Time Series into Permanent and Transitory Components with
+  Particular Attention to Measurement of the ‘Business Cycle’.” *Journal
+  of Monetary Economics*, 7(2), 151-174.
+  [doi:10.1016/0304-3932(81)90040-4](https://doi.org/10.1016/0304-3932(81)90040-4)
+- Diebold, F.X. & Mariano, R.S. (1995). “Comparing Predictive Accuracy.”
+  *Journal of Business & Economic Statistics*, 13(3), 253-263.
+  [doi:10.1080/07350015.1995.10524599](https://doi.org/10.1080/07350015.1995.10524599)
+- Lazarus, E., Lewis, D.J., Stock, J.H. & Watson, M.W. (2018). “HAR
+  Inference: Recommendations for Practice.” *Journal of Business &
+  Economic Statistics*, 36(4), 541-559.
+  [doi:10.1080/07350015.2018.1506926](https://doi.org/10.1080/07350015.2018.1506926)
 
-- Bryan, M.F. & Cecchetti, S.G. (1994). "Measuring Core Inflation." In *Monetary Policy*, ed. N.G. Mankiw, University of Chicago Press, 195-219. (NBER Working Paper [w4303](https://www.nber.org/papers/w4303))
-- Bils, M. & Klenow, P.J. (2004). "Some Evidence on the Importance of Sticky Prices." *Journal of Political Economy*, 112(5), 947-985. [doi:10.1086/422559](https://doi.org/10.1086/422559)
-- Bryan, M.F. & Meyer, B. (2010). "Are Some Prices in the CPI More Forward Looking Than Others? We Think So." Federal Reserve Bank of Cleveland, *Economic Commentary* 2010-02. [doi:10.26509/frbc-ec-201002](https://doi.org/10.26509/frbc-ec-201002)
-- Marques, C.R. (2004). "Inflation Persistence: Facts or Artefacts?" ECB Working Paper No. 371.
-- Beveridge, S. & Nelson, C.R. (1981). "A New Approach to Decomposition of Economic Time Series." *Journal of Monetary Economics*, 7(2), 151-174.
-- Diebold, F.X. & Mariano, R.S. (1995). "Comparing Predictive Accuracy." *Journal of Business & Economic Statistics*, 13(3), 253-263.
-
+Each help page lists the sources for its own method.
 
 ## Related packages
 
 | Package | Description |
-|---------|-------------|
+|----|----|
 | [inflateR](https://github.com/charlescoverdale/inflateR) | Adjust monetary values for inflation (simpler companion) |
-| [ons](https://github.com/charlescoverdale/ons) | UK Office for National Statistics data (CPI, RPI, GDP deflator) |
+| [ons](https://github.com/charlescoverdale/ons) | UK Office for National Statistics data (CPI, CPIH, RPI, GDP and more) |
 | [fred](https://github.com/charlescoverdale/fred) | Federal Reserve Economic Data (includes US CPI) |
 | [readecb](https://github.com/charlescoverdale/readecb) | European Central Bank data (includes HICP) |
-| [readoecd](https://github.com/charlescoverdale/readoecd) | OECD international price data |
-| [nowcast](https://github.com/charlescoverdale/nowcast) | Economic nowcasting (inflation nowcasts) |
+| [readoecd](https://github.com/charlescoverdale/readoecd) | OECD data (includes consumer prices) |
+| [nowcast](https://github.com/charlescoverdale/nowcast) | Economic nowcasting |
 | [mpshock](https://github.com/charlescoverdale/mpshock) | Monetary policy shock series |
-
 
 ## Issues
 
-Found a bug or have a feature request? Open an issue at <https://github.com/charlescoverdale/inflationkit/issues>.
-
-
-## Keywords
-
-r, r-package, inflation, cpi, core-inflation, trimmed-mean, weighted-median, phillips-curve, macroeconomics, monetary-policy, price-index, beveridge-nelson, inflation-persistence
+Found a bug or have a feature request? Open an issue at
+<https://github.com/charlescoverdale/inflationkit/issues>.

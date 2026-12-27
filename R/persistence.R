@@ -4,6 +4,18 @@
 #' three methods: sum of AR coefficients, half-life, or largest autoregressive
 #' root.
 #'
+#' The half-life is the time after which the effect of a unit shock stays below
+#' one half (Marques, 2004). It is read from the impulse response of the fitted
+#' autoregression, with the crossing placed between two periods by assuming
+#' geometric decay. For an AR(1) that is `-log(2) / log(abs(rho))`. For higher
+#' orders it can be far from the figure the largest root alone would give. It is
+#' `Inf` if the largest root is 1 or more.
+#'
+#' The coefficients are ordinary least squares, which is biased downwards in
+#' short samples: with 80 observations and a true AR(1) coefficient of 0.90 the
+#' average estimate is about 0.84. Andrews and Chen (1994) give an approximately
+#' median-unbiased estimator, which this function does not use.
+#'
 #' @param x Numeric vector. An inflation time series.
 #' @param method Character. One of `"sum_ar"`, `"half_life"`, or
 #'   `"largest_root"`.
@@ -26,7 +38,9 @@
 #'   \item{ar_order}{Integer. The AR order fitted.}
 #'   \item{ar_coefficients}{Numeric vector. The estimated AR coefficients.}
 #'   \item{interpretation}{Character. A plain-language interpretation
-#'     ("High persistence", "Moderate persistence", or "Low persistence").}
+#'     ("High persistence", "Moderate persistence", or "Low persistence"). The
+#'     cut-offs, given in the text, are rules of thumb and take no account of
+#'     whether the data are monthly, quarterly or annual.}
 #' }
 #'
 #' @references
@@ -57,9 +71,13 @@ ik_persistence <- function(x,
   if (length(x) < 10L) {
     cli_abort("{.arg x} must have at least 10 observations.")
   }
+  if (length(unique(x)) == 1L) {
+    cli_abort("{.arg x} is constant, so its persistence is undefined.")
+  }
 
   # Select AR order if not provided
   if (is.null(ar_order)) {
+    validate_positive_integer(max_order, "max_order")
     cap <- .cap_ar_order(length(x), max_order)
     if (!missing(max_order) && max_order > cap) {
       cli_inform(
@@ -88,41 +106,14 @@ ik_persistence <- function(x,
       list(value = val, ar_coefficients = ar_coefs)
     },
     half_life = {
-      if (p == 0L) {
-        val <- 0
-      } else if (p == 1L) {
-        rho <- ar_coefs[1]
-        val <- if (rho <= 0 || rho >= 1) {
-          if (rho >= 1) Inf else 0
-        } else {
-          -log(2) / log(abs(rho))
-        }
-      } else {
-        # Companion matrix: dominant eigenvalue gives asymptotic decay rate
-        companion <- matrix(0, p, p)
-        companion[1, ] <- ar_coefs
-        companion[cbind(2:p, 1:(p - 1))] <- 1
-        max_eig <- max(Mod(eigen(companion, only.values = TRUE)$values))
-        val <- if (max_eig <= 0 || max_eig >= 1) {
-          if (max_eig >= 1) Inf else 0
-        } else {
-          -log(2) / log(max_eig)
-        }
-      }
+      val <- .half_life(ar_coefs)
       list(value = val, ar_coefficients = ar_coefs)
     },
     largest_root = {
       if (p == 0L) {
         val <- 0
       } else {
-        # Companion form polynomial roots
-        # polyroot gives roots of the characteristic polynomial z^p - phi_1 z^{p-1} - ...
-        # The "largest root" persistence measure is the inverse of the smallest
-        # root modulus, i.e. the largest eigenvalue of the companion matrix.
-        # This gives a value in [0,1] for stationary processes.
-        poly_coefs <- c(1, -ar_coefs)
-        roots <- polyroot(poly_coefs)
-        val <- 1 / min(Mod(roots))
+        val <- .largest_root(ar_coefs)
       }
       list(value = val, ar_coefficients = ar_coefs)
     }
@@ -167,12 +158,42 @@ ik_persistence <- function(x,
   )
 }
 
+#' Largest eigenvalue of the companion matrix, in absolute value
+#' @noRd
+.largest_root <- function(phi) {
+  p <- length(phi)
+  companion <- matrix(0, p, p)
+  companion[1L, ] <- phi
+  if (p > 1L) companion[cbind(2:p, 1:(p - 1L))] <- 1
+  max(Mod(eigen(companion, only.values = TRUE)$values))
+}
+
+#' Half-life of a unit shock, from the impulse response
+#'
+#' The last period in which the response is at least one half, plus the
+#' fraction of a period to the crossing if the decay between that period and
+#' the next is geometric. For an AR(1) this is -log(2) / log(abs(phi)).
+#' @noRd
+.half_life <- function(phi) {
+  if (all(phi == 0)) return(0)
+  root <- .largest_root(phi)
+  if (root >= 1) return(Inf)
+  # By then the slowest root has shrunk a shock to a millionth
+  n <- ceiling(log(1e-6) / log(root)) + 10 * length(phi)
+  if (n > 1e6) return(Inf)
+  # Element k + 1 is the response k periods after the shock
+  r <- abs(as.numeric(stats::filter(c(1, numeric(n)), phi, method = "recursive")))
+  last <- max(which(r >= 0.5))
+  if (r[last + 1L] == 0) return(last - 1)
+  last - 1 + log(r[last] / 0.5) / log(r[last] / r[last + 1L])
+}
+
 #' Largest AR order to search over
 #'
 #' In simulations of AR(1), AR(2) and AR(4) series of 10 to 60 observations, a
 #' fifth of the length gave the lowest error of the caps tried (a fifth, a
 #' quarter, a third, a half), or within 1% of it. With a half, over a third of
-#' the persistence estimates on 10 to 24 observations fell outside [-1, 1].
+#' the persistence estimates on 10 to 24 observations fell outside -1 to 1.
 #' @noRd
 .cap_ar_order <- function(n, max_order = 12L) {
   max(1L, min(as.integer(max_order), n %/% 5L))

@@ -85,10 +85,86 @@ validate_data <- function(data, required_cols,
   invisible(data)
 }
 
-#' Check component weights before they are rescaled to sum to 1
+#' Read component data into a standard data frame
 #'
-#' Stops on missing weights and warns once if any period does not sum to about
-#' 1, because a partial basket is then treated as the whole.
+#' Used by every function that takes one row per item and period. Stops on
+#' anything that would give a wrong answer without a message.
+#'
+#' @param data The data the user supplied.
+#' @param date_col,item_col,change_col,weight_col Column names.
+#' @param drop_missing What happens to an item with no price change: left out
+#'   by [ik_core()], or kept so that the period is `NA`.
+#'
+#' @return A data.frame with columns date, item, weight and price_change.
+#'
+#' @noRd
+read_components <- function(data, date_col, item_col, change_col, weight_col,
+                            drop_missing = FALSE) {
+  validate_data(data, c(date_col, item_col, change_col, weight_col),
+                numeric_cols = c(change_col, weight_col))
+  df <- data.frame(
+    date = data[[date_col]],
+    item = data[[item_col]],
+    weight = data[[weight_col]],
+    price_change = data[[change_col]],
+    stringsAsFactors = FALSE
+  )
+  if (is.factor(df$date)) df$date <- as.character(df$date)
+  if (is.factor(df$item)) df$item <- as.character(df$item)
+
+  if (anyNA(df$date) || anyNA(df$item)) {
+    cli_abort("Dates and items must not be missing.")
+  }
+  if (is.character(df$date) && !all(grepl("^[0-9]{4}([^0-9]|$)", df$date))) {
+    cli_warn(c(
+      "Dates are text that does not start with the year, so they are in alphabetical order.",
+      "i" = "Convert {.field {date_col}} with {.fn as.Date} first."
+    ))
+  }
+  twice <- duplicated(df[c("date", "item")])
+  if (any(twice)) {
+    first <- df[twice, ][1L, ]
+    cli_abort(
+      "{.field {first$item}} appears more than once in {as.character(first$date)}. Each item needs one row per period."
+    )
+  }
+
+  if (anyNA(df$weight)) {
+    cli_abort("Weights must not contain NA values.")
+  }
+  if (any(df$weight < 0)) {
+    cli_abort("Weights must not be negative.")
+  }
+  no_weight <- tapply(df$weight, as.character(df$date), sum) == 0
+  if (any(no_weight)) {
+    cli_abort("Weights are all zero in {names(no_weight)[no_weight][1L]}.")
+  }
+
+  no_price <- is.na(df$price_change)
+  if (any(no_price)) {
+    what <- if (drop_missing) {
+      "They are left out and the other weights in those periods are rescaled."
+    } else {
+      "Those periods are {.val {NA}} in the result."
+    }
+    n_missing <- sum(no_price)
+    cli_warn(c(
+      "{n_missing} missing price change{?s} ({.field {unique(df$item[no_price])}}).",
+      "i" = what
+    ))
+  }
+  if (any(abs(df$price_change) > 1, na.rm = TRUE)) {
+    cli_warn(c(
+      "Some prices change by more than 100% in one period.",
+      "i" = "Price changes are proportions: 0.003 for 0.3%. Divide by 100 if yours are in per cent."
+    ))
+  }
+  df
+}
+
+#' Warn once if any period's weights do not sum to about 1
+#'
+#' A partial basket is treated as the whole.
 #'
 #' @param weight Numeric vector of weights.
 #' @param date Period of each weight.
@@ -97,9 +173,6 @@ validate_data <- function(data, required_cols,
 #'
 #' @noRd
 check_weights <- function(weight, date) {
-  if (anyNA(weight)) {
-    cli_abort("Weights must not contain NA values.")
-  }
   dates <- unique(date)
   w_sum <- vapply(seq_along(dates), function(i) {
     sum(weight[date == dates[i]])
@@ -111,6 +184,68 @@ check_weights <- function(weight, date) {
       "Weights do not sum to 1 for date {as.character(dates[first])} (sum = {round(w_sum[first], 4)}). Normalising internally."
     )
   }
+  invisible(NULL)
+}
+
+#' Horizontal positions for dates of any kind
+#'
+#' Dates and numbers are plotted as they are. Text, such as "2015-01", is
+#' plotted at 1, 2, ... in sorted order, with labels from `time_axis()`.
+#'
+#' @param d Dates to place.
+#' @param all All dates on the chart.
+#' @noRd
+date_position <- function(d, all = d) {
+  if (inherits(d, c("Date", "POSIXt")) || is.numeric(d)) return(d)
+  match(as.character(d), sort(unique(as.character(all))))
+}
+
+#' Axis for a time series, with vertical grid lines at its labels
+#' @param all The dates given to `date_position()`, or `NULL` for a numeric axis.
+#' @noRd
+time_axis <- function(all = NULL) {
+  if (inherits(all, "Date")) {
+    at <- graphics::axis.Date(1, x = all)
+  } else if (inherits(all, "POSIXt")) {
+    at <- graphics::axis.POSIXct(1, x = all)
+  } else if (is.null(all) || is.numeric(all)) {
+    at <- graphics::axis(1)
+  } else {
+    labels <- sort(unique(as.character(all)))
+    at <- unique(round(pretty(c(1, length(labels)))))
+    at <- at[at >= 1 & at <= length(labels)]
+    graphics::axis(1, at = at, labels = labels[at])
+  }
+  abline(v = as.numeric(at), col = "grey92")
+  abline(h = graphics::axTicks(2), col = "grey92")
+}
+
+#' An empty chart with axes, grid and titles
+#'
+#' Data are added afterwards, so the grid is behind them. Anything the user
+#' passes to `plot()` replaces the default given here.
+#'
+#' @param x,y Values that set the limits.
+#' @param user List of the user's arguments.
+#' @param time Dates for `time_axis()`.
+#' @param n_legend Lines in the legend, which gets its own space at the top.
+#' @param ... Defaults for `plot()`.
+#' @noRd
+chart_frame <- function(x, y, user, time = NULL, n_legend = 0, ...) {
+  limits <- range(y, na.rm = TRUE)
+  height <- diff(limits)
+  if (height == 0) height <- max(abs(limits[1]) * 0.1, 1e-4)
+  limits <- limits + height * c(-0.05, 0.05 + 0.08 * n_legend)
+  args <- utils::modifyList(
+    list(xlim = range(x), ylim = limits, ...),
+    user
+  )
+  # Drawn by hand, or not meant for an empty frame
+  own_axis <- identical(args$xaxt, "n")
+  args$xaxt <- "n"
+  args$type <- "n"
+  do.call(plot, c(list(range(x), limits), args))
+  if (!own_axis) time_axis(time)
   invisible(NULL)
 }
 

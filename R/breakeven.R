@@ -1,12 +1,13 @@
 #' Compute breakeven inflation rates
 #'
-#' Calculates breakeven inflation as the spread between nominal and real
-#' (inflation-linked) bond yields. This provides a market-based measure of
-#' inflation expectations.
+#' Calculates breakeven inflation as the nominal yield minus the real
+#' (inflation-linked) yield: the average inflation rate at which the two bonds
+#' would return about the same.
 #'
-#' Note: breakeven inflation is a simplified measure that does not account for
-#' inflation risk premium or liquidity premium. It should be interpreted as a
-#' rough proxy for inflation expectations, not a precise measure.
+#' It is only a rough guide to expected inflation, because it also contains an
+#' inflation risk premium and a liquidity premium. The function returns the
+#' simple difference. The exact figure, `(1 + nominal) / (1 + real) - 1` with
+#' yields as proportions, is slightly lower when the real yield is positive.
 #'
 #' @param nominal_yield Numeric vector. Nominal bond yields in per cent (`4.5`
 #'   for 4.5%, not `0.045`), as the printed output and the chart label them.
@@ -90,8 +91,9 @@ print.ik_breakeven <- function(x, ...) {
       ))
     }
   } else {
+    rates <- paste0(round(x$breakeven, 3), "%")
     cli_bullets(c(
-      "*" = "Breakeven rate{?s}: {round(x$breakeven, 3)}%"
+      "*" = "Breakeven rate{cli::qty(length(rates))}{?s}: {rates}"
     ))
   }
   invisible(x)
@@ -99,35 +101,24 @@ print.ik_breakeven <- function(x, ...) {
 
 #' @export
 plot.ik_breakeven <- function(x, ...) {
-  old_par <- par(no.readonly = TRUE)
-  on.exit(par(old_par))
-
   if (is.null(x$maturity)) {
     cli_warn("No maturity dimension available for plotting.")
     return(invisible(x))
   }
 
-  df <- x$breakeven
-  ylim <- range(c(df$nominal, df$real, df$breakeven), na.rm = TRUE)
-  ylim <- ylim + c(-1, 1) * diff(ylim) * 0.1
+  df <- x$breakeven[order(x$breakeven$maturity), ]
 
-  par(mar = c(4, 4, 3, 1))
-  plot(
-    df$maturity, df$nominal,
-    type = "b",
-    pch = 19,
-    col = "#B2182B",
-    lwd = 2,
-    ylim = ylim,
-    xlab = "Maturity (Years)",
-    ylab = "Yield (%)",
-    main = "Breakeven Inflation Term Structure",
-    ...
+  old_par <- par(mar = c(4, 4, 3, 1))
+  on.exit(par(old_par))
+  chart_frame(
+    df$maturity, c(df$nominal, df$real, df$breakeven), list(...), n_legend = 3,
+    xlab = "Maturity (Years)", ylab = "Yield (%)",
+    main = "Breakeven Inflation Term Structure"
   )
+  lines(df$maturity, df$nominal, type = "b", pch = 19, col = "#B2182B", lwd = 2)
   lines(df$maturity, df$real, type = "b", pch = 17, col = "#2166AC", lwd = 2)
   lines(df$maturity, df$breakeven, type = "b", pch = 15, col = "#4DAF4A",
         lwd = 2)
-  grid(col = "grey90")
   legend(
     "topleft",
     legend = c("Nominal", "Real", "Breakeven"),

@@ -13,9 +13,11 @@ ik_decompose(
 )
 }
 \arguments{
-\item{data}{A data.frame containing component-level inflation data.}
+\item{data}{A data.frame containing component-level inflation data: one row
+per item and period, with price changes as proportions (\code{0.003} for 0.3\%).}
 
-\item{date_col}{Character. Name of the date column. Default \code{"date"}.}
+\item{date_col}{Character. Name of the date column. Default \code{"date"}. Use
+\code{Date} values, or text or numbers that sort in time order (\code{"2015-01"}).}
 
 \item{item_col}{Character. Name of the item/component column. Default
 \code{"item"}.}
@@ -42,6 +44,10 @@ headline inflation is the sum of all contributions for each period.
 Weights are rescaled to sum to 1 in each period, with a warning if they do
 not already. A partial basket is therefore treated as the whole, and the
 contributions are not \code{weight * price_change} with the weights you gave.
+
+The result is in date order whatever the order of the rows. A period with a
+missing price change has a headline of \code{NA}, with a warning. \code{\link[=ik_core]{ik_core()}}
+leaves the item out instead.
 }
 \examples{
 data <- ik_sample_data("components")

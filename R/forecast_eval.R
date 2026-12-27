@@ -1,26 +1,39 @@
 #' Evaluate inflation forecasts
 #'
-#' Runs standard forecast evaluation tests. The bias test (Mincer-Zarnowitz)
-#' checks whether forecasts are unbiased. The efficiency test (Nordhaus) checks
-#' whether forecast errors can be predicted from errors already known when the
-#' forecast was made. The Diebold-Mariano test compares predictive accuracy of
-#' two competing forecasts.
+#' Runs one of three forecast evaluation tests. The bias test (Mincer and
+#' Zarnowitz, 1969) regresses the outcome on the forecast and checks whether the
+#' intercept is 0 and the slope is 1. The efficiency test checks whether
+#' forecast errors can be predicted from errors already known when the forecast
+#' was made. The Diebold-Mariano test compares the accuracy of two forecasts.
 #'
 #' @details
-#' Errors from optimal `horizon`-step forecasts follow an MA(`horizon` - 1)
-#' process, so with `horizon > 1` the bias and efficiency regressions have
-#' autocorrelated scores and OLS standard errors over-reject. For
-#' `horizon > 1` both tests therefore use the equal-weight (Hansen-Hodrick)
-#' HAC covariance truncated at lag `horizon - 1`, falling back to Bartlett
-#' weights with a warning if it is not positive definite. The efficiency
-#' test regresses \eqn{e_t} on \eqn{e_{t-h}} rather than \eqn{e_{t-1}}.
-#' The Hansen-Hodrick estimator is consistent but over-rejects in samples
-#' of around 100; pass `vcov = sandwich::NeweyWest` (automatic bandwidth
-#' with prewhitening) for better small-sample size.
+#' The bias test is a joint one. It can reject because forecasts are too high or
+#' too low on average, or because they move too much or too little.
 #'
-#' The Diebold-Mariano test uses the same equal-weight long-run variance
-#' with the Harvey, Leybourne and Newbold (1997) correction and *t*(n - 1)
-#' p-values, and matches `forecast::dm.test()`. It assumes non-nested
+#' The efficiency test regresses \eqn{e_t} on \eqn{e_{t-h}}. It is not the test
+#' of Nordhaus (1987), which asks whether successive revisions to the forecast
+#' of one event are related, and needs several forecasts of each event.
+#'
+#' Errors from optimal `horizon`-step forecasts are correlated up to
+#' `horizon - 1` periods apart, so ordinary standard errors are too small when
+#' `horizon > 1`. The bias and efficiency tests then use the equal-weighted
+#' cosine test of Lazarus, Lewis, Stock and Watson (2018), with
+#' `floor(0.4 * n^(2/3))` cosine terms (at least 2) and *F* critical values that
+#' allow for the noise in the estimated variance.
+#'
+#' It still rejects good forecasts too often when they are long-range, the
+#' series is persistent and the sample is short. In simulations with an optimal
+#' forecast of an AR(1) and 100 observations, the bias test at a nominal 5%
+#' rejected 7% of the time (coefficient 0.5) to 13% (0.9) with `horizon = 4`,
+#' and 7% to 17% with `horizon = 12`. Treat a rejection with a long horizon and
+#' a short sample as weak evidence.
+#'
+#' The Diebold-Mariano test uses the equal-weight long-run variance of the
+#' original paper with the Harvey, Leybourne and Newbold (1997) correction and
+#' *t*(n - 1) p-values. It matches `forecast::dm.test()` when that variance is
+#' positive. When it is not, this function uses Bartlett weights, with a
+#' warning. With `horizon = 12` and 100 observations it rejected equally
+#' accurate forecasts 10% of the time at a nominal 5%. It assumes non-nested
 #' models; for nested models see Clark and West (2007).
 #'
 #' @param actual Numeric vector. Realised inflation values.
@@ -28,20 +41,22 @@
 #' @param test Character. One of `"bias"`, `"efficiency"`, or `"dm"`.
 #' @param forecast2 Numeric vector or `NULL`. Second forecast series (required
 #'   for `"dm"` test), same length as `actual`.
-#' @param horizon Integer. Forecast horizon `h`. Sets the HAC truncation lag
-#'   (`h - 1`) for all three tests, the lag in the efficiency regression,
-#'   and the Harvey-Leybourne-Newbold correction in the DM test. Default `1`.
+#' @param horizon Integer. Forecast horizon `h`, in periods of the data: 12 for
+#'   year-ahead forecasts made every month. Default `1`.
 #' @param alternative Character. Alternative hypothesis for the DM test:
-#'   `"two.sided"`, `"less"`, or `"greater"`.
+#'   `"two.sided"`, `"less"` (the first forecast is more accurate) or
+#'   `"greater"` (the second is).
 #' @param vcov Optional function taking the fitted `lm` object and returning
 #'   a coefficient covariance matrix, used by the bias and efficiency tests
-#'   in place of the default (for example `sandwich::NeweyWest`). Ignored by
-#'   the DM test.
+#'   in place of the default (for example `sandwich::NeweyWest`), with
+#'   ordinary *F* and *t* critical values. Not used by the DM test.
 #'
 #' @return An S3 object of class `"ik_forecast_eval"` with elements:
 #' \describe{
 #'   \item{test}{Character. The test performed.}
-#'   \item{statistic}{Numeric. The test statistic.}
+#'   \item{statistic}{Numeric. The test statistic: *F* for the bias test, *t*
+#'     for the other two.}
+#'   \item{df}{Numeric. Its degrees of freedom.}
 #'   \item{p_value}{Numeric. The p-value.}
 #'   \item{coefficients}{Named numeric vector (for bias and efficiency tests).}
 #'   \item{vcov_type}{Character. The covariance (or, for the DM test,
@@ -51,21 +66,29 @@
 #' }
 #'
 #' @references
+#' Clark, T. E. and West, K. D. (2007). "Approximately Normal Tests for
+#' Equal Predictive Accuracy in Nested Models." Journal of Econometrics,
+#' 138(1), 291-311. \doi{10.1016/j.jeconom.2006.05.023}
+#'
 #' Diebold, F. X. and Mariano, R. S. (1995). "Comparing Predictive Accuracy."
 #' Journal of Business and Economic Statistics, 13(3), 253-263.
 #' \doi{10.1080/07350015.1995.10524599}
-#'
-#' Hansen, L. P. and Hodrick, R. J. (1980). "Forward Exchange Rates as
-#' Optimal Predictors of Future Spot Rates: An Econometric Analysis."
-#' Journal of Political Economy, 88(5), 829-853. \doi{10.1086/260910}
 #'
 #' Harvey, D., Leybourne, S. and Newbold, P. (1997). "Testing the Equality
 #' of Prediction Mean Squared Errors." International Journal of
 #' Forecasting, 13(2), 281-291. \doi{10.1016/S0169-2070(96)00719-4}
 #'
-#' Clark, T. E. and West, K. D. (2007). "Approximately Normal Tests for
-#' Equal Predictive Accuracy in Nested Models." Journal of Econometrics,
-#' 138(1), 291-311. \doi{10.1016/j.jeconom.2006.05.023}
+#' Lazarus, E., Lewis, D. J., Stock, J. H. and Watson, M. W. (2018). "HAR
+#' Inference: Recommendations for Practice." Journal of Business and Economic
+#' Statistics, 36(4), 541-559. \doi{10.1080/07350015.2018.1506926}
+#'
+#' Mincer, J. A. and Zarnowitz, V. (1969). "The Evaluation of Economic
+#' Forecasts." In J. A. Mincer (ed.), Economic Forecasts and Expectations:
+#' Analysis of Forecasting Behavior and Performance, NBER, 3-46.
+#'
+#' Nordhaus, W. D. (1987). "Forecasting Efficiency: Concepts and
+#' Applications." The Review of Economics and Statistics, 69(4), 667-674.
+#' \doi{10.2307/1935962}
 #'
 #' @export
 #' @examples
@@ -120,6 +143,23 @@ ik_forecast_eval <- function(actual,
     cli_abort("{.arg vcov} must be a function or {.code NULL}.")
   }
 
+  if (!is.null(vcov) && test == "dm") {
+    cli_warn("{.arg vcov} is not used by the Diebold-Mariano test, so it is ignored.")
+  }
+  if (alternative != "two.sided" && test != "dm") {
+    cli_warn("{.arg alternative} is only used by the Diebold-Mariano test, so it is ignored.")
+  }
+  if (test != "dm") {
+    if (length(actual) < horizon + 4L) {
+      cli_abort(
+        "Need at least {horizon + 4} observations for this test at horizon {horizon}, not {length(actual)}."
+      )
+    }
+    if (max(abs(actual - forecast)) <= 1e-12 * max(abs(actual))) {
+      cli_abort("Every forecast is exact, so the test is undefined.")
+    }
+  }
+
   result <- switch(test,
     bias = .test_bias(actual, forecast, horizon, vcov),
     efficiency = .test_efficiency(actual, forecast, horizon, vcov),
@@ -129,51 +169,53 @@ ik_forecast_eval <- function(actual,
   structure(result, class = "ik_forecast_eval")
 }
 
-#' Coefficient covariance for forecast-evaluation regressions
+#' Wald test of linear restrictions on a forecast-evaluation regression
 #'
-#' Under the null of an optimal h-step forecast, the errors follow an
-#' MA(h - 1), so the scores are autocorrelated up to lag h - 1. With
-#' h = 1 the classical OLS covariance is used. With h > 1 the default is
-#' the equal-weight (Hansen-Hodrick) estimator truncated at lag h - 1,
-#' which is consistent under that null; if it is not positive definite
-#' the function warns and falls back to Bartlett (Newey-West) weights
-#' at the same lag. A user-supplied function takes precedence.
+#' With h = 1, or a covariance function from the user, the usual F test. With
+#' h > 1 the errors of an optimal forecast follow an MA(h - 1), and the
+#' long-run variance comes from nu projections of the scores onto cosines. For q
+#' restrictions F * (nu - q + 1) / nu is then compared with F(q, nu - q + 1)
+#' (Lazarus, Lewis, Stock and Watson, 2018, equations 4, 10 and 14).
+#'
+#' @param fit An `lm` fit.
+#' @param which Coefficients to test.
+#' @param value Their values under the null.
+#' @return List: statistic (F), df (two numbers), p_value, label.
 #' @noRd
-.fe_vcov <- function(fit, horizon, vcov_fun = NULL) {
+.fe_wald <- function(fit, which, value, horizon, vcov_fun = NULL) {
+  q <- length(which)
   if (!is.null(vcov_fun)) {
     V <- as.matrix(vcov_fun(fit))
-    return(list(V = V, label = "user-supplied"))
+    scale <- 1
+    df2 <- fit$df.residual
+    label <- "user-supplied"
+  } else if (horizon <= 1L) {
+    V <- stats::vcov(fit)
+    scale <- 1
+    df2 <- fit$df.residual
+    label <- "OLS"
+  } else {
+    X <- model.matrix(fit)
+    n <- nrow(X)
+    nu <- max(2, floor(0.4 * n^(2 / 3)))
+    cosines <- sqrt(2 / n) *
+      cos(pi * outer((seq_len(n) - 0.5) / n, seq_len(nu)))
+    omega <- crossprod(crossprod(cosines, X * residuals(fit))) / nu
+    bread <- solve(crossprod(X))
+    V <- n * bread %*% omega %*% bread
+    df2 <- nu - q + 1
+    scale <- df2 / nu
+    label <- sprintf("equal-weighted cosine (%d terms)", nu)
   }
-  if (horizon <= 1L) {
-    return(list(V = stats::vcov(fit), label = "OLS"))
-  }
-  X <- model.matrix(fit)
-  e <- residuals(fit)
-  n <- nrow(X)
-  L <- horizon - 1L
-  scores <- X * e
-  gammas <- lapply(seq_len(L), function(j) {
-    crossprod(scores[(j + 1):n, , drop = FALSE],
-              scores[1:(n - j), , drop = FALSE])
-  })
-  meat <- function(w) {
-    S <- crossprod(scores)
-    for (j in seq_len(L)) S <- S + w[j] * (gammas[[j]] + t(gammas[[j]]))
-    S
-  }
-  bread <- solve(crossprod(X))
-  V <- bread %*% meat(rep(1, L)) %*% bread
-  label <- sprintf("Hansen-Hodrick HAC (lag %d)", L)
-  if (any(eigen(V, symmetric = TRUE, only.values = TRUE)$values <= 0)) {
-    cli_warn(c(
-      "Equal-weight HAC covariance is not positive definite.",
-      "i" = "Falling back to Bartlett (Newey-West) weights at lag {L}."
-    ))
-    V <- bread %*% meat(1 - seq_len(L) / (L + 1)) %*% bread
-    label <- sprintf("Newey-West HAC (lag %d)", L)
-  }
-  dimnames(V) <- list(colnames(X), colnames(X))
-  list(V = V, label = label)
+  gap <- coef(fit)[which] - value
+  stat <- as.numeric(t(gap) %*% solve(V[which, which, drop = FALSE], gap)) / q
+  stat <- stat * scale
+  list(
+    statistic = stat,
+    df = c(q, df2),
+    p_value = pf(stat, q, df2, lower.tail = FALSE),
+    label = label
+  )
 }
 
 #' Mincer-Zarnowitz bias test: actual ~ alpha + beta * forecast
@@ -185,34 +227,28 @@ ik_forecast_eval <- function(actual,
   if (anyNA(coefs)) {
     cli_abort("{.arg forecast} is constant, so the bias test is undefined.")
   }
-  vc <- .fe_vcov(fit, horizon, vcov_fun)
+  # H0: alpha = 0 and beta = 1
+  wald <- .fe_wald(fit, 1:2, c(0, 1), horizon, vcov_fun)
 
-  alpha <- unname(coefs[1])
-  beta <- unname(coefs[2])
-
-  # Wald test of H0: alpha = 0, beta = 1, reported as F = W / 2
-  diff_vec <- coefs - c(0, 1)
-  wald_stat <- as.numeric(t(diff_vec) %*% solve(vc$V) %*% diff_vec) / 2
-  p_val <- pf(wald_stat, df1 = 2, df2 = fit$df.residual, lower.tail = FALSE)
-
-  conclusion <- if (p_val < 0.05) {
-    "Reject H0: forecasts appear biased (alpha != 0 or beta != 1)."
+  conclusion <- if (wald$p_value < 0.05) {
+    "Reject H0 (alpha = 0 and beta = 1): the forecasts are off on average, or move too much or too little."
   } else {
-    "Cannot reject H0: no evidence of forecast bias."
+    "Cannot reject H0 (alpha = 0 and beta = 1)."
   }
 
   list(
     test = "Mincer-Zarnowitz Bias Test",
-    statistic = wald_stat,
-    p_value = p_val,
-    coefficients = c(alpha = alpha, beta = beta),
-    vcov_type = vc$label,
+    statistic = wald$statistic,
+    df = wald$df,
+    p_value = wald$p_value,
+    coefficients = c(alpha = unname(coefs[1]), beta = unname(coefs[2])),
+    vcov_type = wald$label,
     horizon = horizon,
     conclusion = conclusion
   )
 }
 
-#' Nordhaus efficiency test: e_t ~ gamma * e_{t-h}
+#' Efficiency test: e_t ~ gamma * e_{t-h}
 #' H0: gamma = 0 (errors are unpredictable from those known when the
 #' forecast was made). For h = 1 this is the lag-1 autocorrelation
 #' test; for h > 1 errors h - 1 apart are legitimately correlated, so
@@ -223,10 +259,6 @@ ik_forecast_eval <- function(actual,
   errors <- actual - forecast
   n <- length(errors)
 
-  if (n < horizon + 3L) {
-    cli_abort("Need at least {horizon + 3} observations for the efficiency test at horizon {horizon}.")
-  }
-
   e_t <- errors[(horizon + 1):n]
   e_lag <- errors[1:(n - horizon)]
 
@@ -234,10 +266,11 @@ ik_forecast_eval <- function(actual,
   if (anyNA(coef(fit))) {
     cli_abort("Forecast errors are constant, so the efficiency test is undefined.")
   }
-  vc <- .fe_vcov(fit, horizon, vcov_fun)
+  wald <- .fe_wald(fit, 2L, 0, horizon, vcov_fun)
   gamma <- unname(coef(fit)[2])
-  t_stat <- gamma / sqrt(vc$V[2, 2])
-  p_val <- 2 * pt(-abs(t_stat), df = fit$df.residual)
+  # One restriction, so the t statistic is the signed root of F
+  t_stat <- sign(gamma) * sqrt(wald$statistic)
+  p_val <- wald$p_value
 
   conclusion <- if (p_val < 0.05) {
     "Reject H0: forecast errors are predictable from past errors (inefficient forecasts)."
@@ -246,11 +279,12 @@ ik_forecast_eval <- function(actual,
   }
 
   list(
-    test = "Nordhaus Efficiency Test",
+    test = "Efficiency Test (lagged errors)",
     statistic = t_stat,
+    df = wald$df[2],
     p_value = p_val,
     coefficients = c(gamma = gamma),
-    vcov_type = vc$label,
+    vcov_type = wald$label,
     horizon = horizon,
     conclusion = conclusion
   )
@@ -316,6 +350,7 @@ ik_forecast_eval <- function(actual,
   list(
     test = "Diebold-Mariano Test",
     statistic = dm_stat,
+    df = n - 1,
     p_value = p_val,
     coefficients = c(mean_loss_diff = d_bar),
     vcov_type = if (varestimator == "acf") {
@@ -332,9 +367,14 @@ ik_forecast_eval <- function(actual,
 print.ik_forecast_eval <- function(x, ...) {
   cli_h1("Forecast Evaluation")
 
+  stat_label <- if (length(x$df) == 2L) {
+    sprintf("F(%g, %g)", x$df[1], x$df[2])
+  } else {
+    sprintf("t(%g)", x$df)
+  }
   cli_bullets(c(
     "*" = "Test: {x$test}",
-    "*" = "Test statistic: {round(x$statistic, 4)}",
+    "*" = "Test statistic: {stat_label} = {round(x$statistic, 4)}",
     "*" = "p-value: {round(x$p_value, 4)}",
     "*" = "{x$conclusion}"
   ))

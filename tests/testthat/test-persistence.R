@@ -42,27 +42,35 @@ test_that("half_life is computed correctly for AR(1)", {
   expect_equal(p$value, expected_hl, tolerance = 0.5)
 })
 
-test_that("half_life uses companion matrix for AR(2)", {
-  set.seed(123)
-  n <- 500
-  phi1 <- 0.5
-  phi2 <- 0.3
-  x <- numeric(n)
-  x[1:2] <- rnorm(2)
-  for (t in 3:n) x[t] <- phi1 * x[t - 1] + phi2 * x[t - 2] + rnorm(1)
+test_that("half_life is read from the impulse response", {
+  # Worked by hand: the response to a unit shock is 1, 1.3, 1.29, 1.157, 0.9881,
+  # 0.8217, 0.6730, 0.5462, 0.4409 for (1.3, -0.4), so it crosses a half between
+  # periods 7 and 8, and 1, 0.5, 0.55, 0.425 for (0.5, 0.3)
+  hl <- inflationkit:::.half_life
+  expect_equal(hl(c(1.3, -0.4)),
+               7 + log(0.54621 / 0.5) / log(0.54621 / 0.44088), tolerance = 1e-4)
+  expect_equal(hl(c(0.5, 0.3)), 2 + log(0.55 / 0.5) / log(0.55 / 0.425))
+  expect_equal(hl(0.8), log(0.5) / log(0.8))
+  expect_equal(hl(-0.8), log(0.5) / log(0.8))
+  expect_equal(hl(c(0, 0)), 0)
+  expect_equal(hl(1), Inf)
+  expect_equal(hl(c(0.9, 0.1)), Inf)
+  expect_equal(hl(0.9999), log(0.5) / log(0.9999))
 
+  # and from the function itself, on a series with no noise in the estimate
+  x <- as.numeric(stats::filter(c(1, 0, 0, 2, 0, 0, 0, -1, rep(0, 12)),
+                                c(1.3, -0.4), method = "recursive"))
   p <- ik_persistence(x, method = "half_life", ar_order = 2L)
-  expect_length(p$ar_coefficients, 2L)
+  expect_equal(p$value, hl(p$ar_coefficients))
+  irf <- stats::ARMAtoMA(ar = p$ar_coefficients, lag.max = 200)
+  last <- max(0, which(abs(irf) >= 0.5))
+  expect_gte(p$value, last)
+  expect_lt(p$value, last + 1)
+})
 
-  # Companion matrix dominant eigenvalue for true coefficients
-  comp <- matrix(c(phi1, phi2, 1, 0), nrow = 2, byrow = TRUE)
-  true_eig <- max(Mod(eigen(comp, only.values = TRUE)$values))
-  true_hl <- -log(2) / log(true_eig)
-
-  # Estimated half-life should be in the right ballpark
-
-  expect_true(p$value > 0)
-  expect_equal(p$value, true_hl, tolerance = 1.0)
+test_that("persistence of a constant series is not reported", {
+  expect_error(ik_persistence(rep(2, 40)), "constant")
+  expect_error(ik_persistence(1:40 + 0, max_order = 0), "max_order")
 })
 
 test_that("largest_root works", {

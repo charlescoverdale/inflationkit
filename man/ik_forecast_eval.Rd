@@ -24,23 +24,25 @@ ik_forecast_eval(
 \item{forecast2}{Numeric vector or \code{NULL}. Second forecast series (required
 for \code{"dm"} test), same length as \code{actual}.}
 
-\item{horizon}{Integer. Forecast horizon \code{h}. Sets the HAC truncation lag
-(\code{h - 1}) for all three tests, the lag in the efficiency regression,
-and the Harvey-Leybourne-Newbold correction in the DM test. Default \code{1}.}
+\item{horizon}{Integer. Forecast horizon \code{h}, in periods of the data: 12 for
+year-ahead forecasts made every month. Default \code{1}.}
 
 \item{alternative}{Character. Alternative hypothesis for the DM test:
-\code{"two.sided"}, \code{"less"}, or \code{"greater"}.}
+\code{"two.sided"}, \code{"less"} (the first forecast is more accurate) or
+\code{"greater"} (the second is).}
 
 \item{vcov}{Optional function taking the fitted \code{lm} object and returning
 a coefficient covariance matrix, used by the bias and efficiency tests
-in place of the default (for example \code{sandwich::NeweyWest}). Ignored by
-the DM test.}
+in place of the default (for example \code{sandwich::NeweyWest}), with
+ordinary \emph{F} and \emph{t} critical values. Not used by the DM test.}
 }
 \value{
 An S3 object of class \code{"ik_forecast_eval"} with elements:
 \describe{
 \item{test}{Character. The test performed.}
-\item{statistic}{Numeric. The test statistic.}
+\item{statistic}{Numeric. The test statistic: \emph{F} for the bias test, \emph{t}
+for the other two.}
+\item{df}{Numeric. Its degrees of freedom.}
 \item{p_value}{Numeric. The p-value.}
 \item{coefficients}{Named numeric vector (for bias and efficiency tests).}
 \item{vcov_type}{Character. The covariance (or, for the DM test,
@@ -50,27 +52,40 @@ long-run variance) estimator used.}
 }
 }
 \description{
-Runs standard forecast evaluation tests. The bias test (Mincer-Zarnowitz)
-checks whether forecasts are unbiased. The efficiency test (Nordhaus) checks
-whether forecast errors can be predicted from errors already known when the
-forecast was made. The Diebold-Mariano test compares predictive accuracy of
-two competing forecasts.
+Runs one of three forecast evaluation tests. The bias test (Mincer and
+Zarnowitz, 1969) regresses the outcome on the forecast and checks whether the
+intercept is 0 and the slope is 1. The efficiency test checks whether
+forecast errors can be predicted from errors already known when the forecast
+was made. The Diebold-Mariano test compares the accuracy of two forecasts.
 }
 \details{
-Errors from optimal \code{horizon}-step forecasts follow an MA(\code{horizon} - 1)
-process, so with \code{horizon > 1} the bias and efficiency regressions have
-autocorrelated scores and OLS standard errors over-reject. For
-\code{horizon > 1} both tests therefore use the equal-weight (Hansen-Hodrick)
-HAC covariance truncated at lag \code{horizon - 1}, falling back to Bartlett
-weights with a warning if it is not positive definite. The efficiency
-test regresses \eqn{e_t} on \eqn{e_{t-h}} rather than \eqn{e_{t-1}}.
-The Hansen-Hodrick estimator is consistent but over-rejects in samples
-of around 100; pass \code{vcov = sandwich::NeweyWest} (automatic bandwidth
-with prewhitening) for better small-sample size.
+The bias test is a joint one. It can reject because forecasts are too high or
+too low on average, or because they move too much or too little.
 
-The Diebold-Mariano test uses the same equal-weight long-run variance
-with the Harvey, Leybourne and Newbold (1997) correction and \emph{t}(n - 1)
-p-values, and matches \code{forecast::dm.test()}. It assumes non-nested
+The efficiency test regresses \eqn{e_t} on \eqn{e_{t-h}}. It is not the test
+of Nordhaus (1987), which asks whether successive revisions to the forecast
+of one event are related, and needs several forecasts of each event.
+
+Errors from optimal \code{horizon}-step forecasts are correlated up to
+\code{horizon - 1} periods apart, so ordinary standard errors are too small when
+\code{horizon > 1}. The bias and efficiency tests then use the equal-weighted
+cosine test of Lazarus, Lewis, Stock and Watson (2018), with
+\code{floor(0.4 * n^(2/3))} cosine terms (at least 2) and \emph{F} critical values that
+allow for the noise in the estimated variance.
+
+It still rejects good forecasts too often when they are long-range, the
+series is persistent and the sample is short. In simulations with an optimal
+forecast of an AR(1) and 100 observations, the bias test at a nominal 5\%
+rejected 7\% of the time (coefficient 0.5) to 13\% (0.9) with \code{horizon = 4},
+and 7\% to 17\% with \code{horizon = 12}. Treat a rejection with a long horizon and
+a short sample as weak evidence.
+
+The Diebold-Mariano test uses the equal-weight long-run variance of the
+original paper with the Harvey, Leybourne and Newbold (1997) correction and
+\emph{t}(n - 1) p-values. It matches \code{forecast::dm.test()} when that variance is
+positive. When it is not, this function uses Bartlett weights, with a
+warning. With \code{horizon = 12} and 100 observations it rejected equally
+accurate forecasts 10\% of the time at a nominal 5\%. It assumes non-nested
 models; for nested models see Clark and West (2007).
 }
 \examples{
@@ -89,19 +104,27 @@ dm <- ik_forecast_eval(actual, forecast1, test = "dm", forecast2 = forecast2)
 print(dm)
 }
 \references{
+Clark, T. E. and West, K. D. (2007). "Approximately Normal Tests for
+Equal Predictive Accuracy in Nested Models." Journal of Econometrics,
+138(1), 291-311. \doi{10.1016/j.jeconom.2006.05.023}
+
 Diebold, F. X. and Mariano, R. S. (1995). "Comparing Predictive Accuracy."
 Journal of Business and Economic Statistics, 13(3), 253-263.
 \doi{10.1080/07350015.1995.10524599}
-
-Hansen, L. P. and Hodrick, R. J. (1980). "Forward Exchange Rates as
-Optimal Predictors of Future Spot Rates: An Econometric Analysis."
-Journal of Political Economy, 88(5), 829-853. \doi{10.1086/260910}
 
 Harvey, D., Leybourne, S. and Newbold, P. (1997). "Testing the Equality
 of Prediction Mean Squared Errors." International Journal of
 Forecasting, 13(2), 281-291. \doi{10.1016/S0169-2070(96)00719-4}
 
-Clark, T. E. and West, K. D. (2007). "Approximately Normal Tests for
-Equal Predictive Accuracy in Nested Models." Journal of Econometrics,
-138(1), 291-311. \doi{10.1016/j.jeconom.2006.05.023}
+Lazarus, E., Lewis, D. J., Stock, J. H. and Watson, M. W. (2018). "HAR
+Inference: Recommendations for Practice." Journal of Business and Economic
+Statistics, 36(4), 541-559. \doi{10.1080/07350015.2018.1506926}
+
+Mincer, J. A. and Zarnowitz, V. (1969). "The Evaluation of Economic
+Forecasts." In J. A. Mincer (ed.), Economic Forecasts and Expectations:
+Analysis of Forecasting Behavior and Performance, NBER, 3-46.
+
+Nordhaus, W. D. (1987). "Forecasting Efficiency: Concepts and
+Applications." The Review of Economics and Statistics, 69(4), 667-674.
+\doi{10.2307/1935962}
 }

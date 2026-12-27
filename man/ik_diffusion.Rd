@@ -17,19 +17,21 @@ ik_diffusion(
 )
 }
 \arguments{
-\item{data}{A data.frame containing component-level inflation data.}
+\item{data}{A data.frame containing component-level inflation data: one row
+per item and period, with price changes as proportions (\code{0.003} for 0.3\%).}
 
 \item{threshold}{Character. The threshold rule: \code{"zero"} (price_change > 0),
-\code{"mean"} (above the cross-sectional mean), or \code{"target"} (above an
+\code{"mean"} (above the unweighted mean across items), or \code{"target"} (above an
 annualised target rate, converted to the period set by \code{frequency}).}
 
-\item{target}{Numeric. Annualised inflation target (for \code{"target"} threshold
-only). Default \code{0.02} (2\%).}
+\item{target}{Numeric. Annualised inflation target as a proportion (for the
+\code{"target"} threshold only). Default \code{0.02} (2\%).}
 
 \item{weighted}{Logical. If \code{TRUE} (default), compute the weighted fraction.
 If \code{FALSE}, compute the simple (unweighted) fraction.}
 
-\item{date_col}{Character. Name of the date column. Default \code{"date"}.}
+\item{date_col}{Character. Name of the date column. Default \code{"date"}. Use
+\code{Date} values, or text or numbers that sort in time order (\code{"2015-01"}).}
 
 \item{item_col}{Character. Name of the item/component column. Default
 \code{"item"}.}
@@ -54,14 +56,18 @@ An S3 object of class \code{"ik_diffusion"} with elements:
 }
 \description{
 Measures the breadth of price increases across CPI components. For each
-period, computes the (weighted or unweighted) fraction of items with price
-changes exceeding a threshold. A diffusion index above 0.5 indicates that
-more than half of items are experiencing above-threshold price increases.
+period, computes the share of items with price changes above a threshold, by
+weight or by number. With weights (the default), an index above 0.5 means that
+items making up more than half of the basket are above the threshold. With
+\code{weighted = FALSE} it means more than half of the items.
+}
+\details{
+A period with a missing price change is \code{NA}, with a warning.
 }
 \examples{
 data <- ik_sample_data("components")
 
-# Fraction of items with rising prices
+# Share of the basket with rising prices
 d <- ik_diffusion(data, threshold = "zero")
 print(d)
 plot(d)
