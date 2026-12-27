@@ -59,6 +59,7 @@ importFrom(graphics,
   rect,
   text
 )
+importFrom(rlang,abort)
 importFrom(stats,
   acf,
   ar,
