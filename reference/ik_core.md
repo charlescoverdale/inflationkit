@@ -1,9 +1,11 @@
 # Compute core inflation measures
 
-Estimates core (underlying) inflation using one of three standard
-methods: trimmed mean, weighted median, or exclusion-based. These
-measures aim to strip out transitory price movements and reveal the
-persistent trend.
+Estimates core (underlying) inflation with one of four methods: trimmed
+mean, weighted median, exclusion, or asymmetric trim. These measures aim
+to strip out transitory price movements and reveal the persistent trend.
+The trimmed mean, the weighted median and the asymmetric trim let each
+period's distribution decide what to leave out. Exclusion drops the same
+items every period.
 
 ## Usage
 
@@ -26,7 +28,8 @@ ik_core(
 
 - data:
 
-  A data.frame containing component-level inflation data.
+  A data.frame containing component-level inflation data: one row per
+  item and period, with price changes as proportions (`0.003` for 0.3%).
 
 - method:
 
@@ -54,7 +57,8 @@ ik_core(
 
 - date_col:
 
-  Character. Name of the date column. Default `"date"`.
+  Character. Name of the date column. Default `"date"`. Use `Date`
+  values, or text or numbers that sort in time order (`"2015-01"`).
 
 - item_col:
 
@@ -82,11 +86,18 @@ An S3 object of class `"ik_core"` with elements:
 
 - trim:
 
-  Numeric. The trim fraction (if applicable).
+  Numeric. The trim fraction (`NULL` unless the method is
+  `"trimmed_mean"`).
+
+- trim_lower, trim_upper:
+
+  Numeric. The two trim fractions (`NULL` unless the method is
+  `"asymmetric_trim"`).
 
 - exclude:
 
-  Character vector. Excluded items (if applicable).
+  Character vector. Excluded items (`NULL` unless the method is
+  `"exclusion"`).
 
 - headline:
 

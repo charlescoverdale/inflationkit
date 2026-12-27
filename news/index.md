@@ -2,10 +2,42 @@
 
 ## inflationkit (development version)
 
-### Bug fixes
+### Results that change
 
 These came from an audit of every exported function against independent
 calculations.
+
+- `ik_persistence(method = "half_life")` reads the half-life from the
+  impulse response, as in Marques (2004). It used the largest root
+  alone, which is right only for an AR(1). **Results change** when the
+  order is above 1: AR coefficients of 1.3 and -0.4 gave 3.1 periods and
+  now give 7.4, and US inflation over 12 months, January 2015 to March
+  2026, gave 12.7 months and now gives 26.7. A negative AR(1)
+  coefficient gave 0 and now gives the time for the size of the effect
+  to halve.
+
+- [`ik_decompose()`](https://charlescoverdale.github.io/inflationkit/reference/ik_decompose.md)
+  returns the headline and contributions in date order. They came back
+  in the order of the rows, so anything computed from the headline as a
+  series, such as its persistence, was wrong unless the data were
+  sorted.
+
+- [`ik_sticky_flexible()`](https://charlescoverdale.github.io/inflationkit/reference/ik_sticky_flexible.md)
+  stops unless the classification is `TRUE` or `FALSE` for every item. A
+  column of 0 and 1 picked items by their position, without a message.
+
+- [`ik_forecast_eval()`](https://charlescoverdale.github.io/inflationkit/reference/ik_forecast_eval.md)
+  uses `horizon` for all three tests. The bias and efficiency tests
+  ignored it. Errors from good `h`-step forecasts are correlated up to
+  `h - 1` periods apart, so with `horizon = 4` and 100 observations the
+  bias test rejected optimal forecasts 24 to 51% of the time at a
+  nominal 5%, and the efficiency test, which looked at the error one
+  period back, almost always. For `horizon > 1` both now use the
+  equal-weighted cosine test of Lazarus, Lewis, Stock and Watson (2018),
+  and the efficiency test looks at the error `h` periods back. The rate
+  is now 7 to 13%, and 7 to 17% with `horizon = 12`: better, but still a
+  reason to treat a rejection with a long horizon and a short sample as
+  weak evidence. Results at `horizon = 1` are unchanged.
 
 - [`ik_persistence()`](https://charlescoverdale.github.io/inflationkit/reference/ik_persistence.md)
   and `ik_trend(method = "beveridge_nelson")` no longer pick an AR order
@@ -95,6 +127,74 @@ calculations.
   quarterly sample data monthly or says that `ons::ons_cpi()` returns
   components.
 
+### Input that is now refused or reported
+
+- [`ik_phillips()`](https://charlescoverdale.github.io/inflationkit/reference/ik_phillips.md)
+  stops when there are too few observations to estimate the curve, or
+  when a term does not vary. With the default 4 lags, 7 to 10
+  observations gave an R-squared of 1 and no p-values, and printing
+  failed.
+
+- [`ik_persistence()`](https://charlescoverdale.github.io/inflationkit/reference/ik_persistence.md)
+  stops on a constant series, which it called “low persistence”.
+  [`ik_forecast_eval()`](https://charlescoverdale.github.io/inflationkit/reference/ik_forecast_eval.md)
+  stops when every forecast is exact, which it called biased.
+
+- The four functions that take component data stop on negative weights,
+  weights that are all zero in a period, missing dates or items, and
+  items that appear twice in a period. They warn about missing price
+  changes, about text dates such as “Jan 2015” that sort alphabetically,
+  and about price changes above 100%, which are probably in per cent.
+
+- Arguments that a method does not use now give a warning: `exclude`
+  without `method = "exclusion"` returned a trimmed mean of everything,
+  food included.
+  [`ik_diffusion()`](https://charlescoverdale.github.io/inflationkit/reference/ik_diffusion.md)
+  stops if `target` is not a proportion.
+
+- [`ik_compare()`](https://charlescoverdale.github.io/inflationkit/reference/ik_compare.md)
+  warns when the measures cover different periods.
+
+### Printing and charts
+
+- [`ik_breakeven()`](https://charlescoverdale.github.io/inflationkit/reference/ik_breakeven.md)
+  with several yields and no maturity can be printed. It stopped with an
+  error.
+
+- Charts take your own title, axis labels and limits:
+  `plot(x, main = "...")` was an error for every one of them. They also
+  stay side by side after `par(mfrow = )`, which they reset.
+
+- The core, comparison, diffusion and sticky-flexible charts accept
+  years and text months. Years were drawn as days in 1970, and text
+  stopped with an error.
+
+- The breakeven chart sorts by maturity, legends no longer cover the
+  data, and the decomposition chart’s labels are no longer cut off or
+  overprinted.
+
+### Help pages
+
+- The efficiency test is no longer called the Nordhaus test.
+  Nordhaus (1987) tests revisions to forecasts of the same event, which
+  this function does not see.
+
+- [`ik_persistence()`](https://charlescoverdale.github.io/inflationkit/reference/ik_persistence.md)
+  says that its estimates are biased downwards in short samples and that
+  the correction of Andrews and Chen (1994) is not applied.
+
+- `robust_se = "HAC"` in
+  [`ik_phillips()`](https://charlescoverdale.github.io/inflationkit/reference/ik_phillips.md)
+  is described as Newey and West (1987) with a fixed lag. It was
+  credited to their 1994 method, which chooses the lag from the data.
+  The numbers are the same.
+
+- [`ik_diffusion()`](https://charlescoverdale.github.io/inflationkit/reference/ik_diffusion.md)
+  says that its default index is a share of the basket by weight, not of
+  the number of items. The monthly value of 14400 in
+  [`ik_trend()`](https://charlescoverdale.github.io/inflationkit/reference/ik_trend.md)
+  is no longer credited to Backus and Kehoe (1992).
+
 ### Earlier changes
 
 - `ik_trend(method = "beveridge_nelson")` now returns the
@@ -105,32 +205,19 @@ calculations.
   available for the first `p` periods that needed lagged residuals
   before.
 
-- [`ik_forecast_eval()`](https://charlescoverdale.github.io/inflationkit/reference/ik_forecast_eval.md)
-  now uses the `horizon` argument for all three tests. Errors from
-  optimal `h`-step forecasts follow an MA(h - 1), but the bias
-  (Mincer-Zarnowitz) and efficiency tests used OLS standard errors
-  whatever the horizon. With `h = 4` overlapping forecasts the bias test
-  rejected a true null about 43% of the time at nominal 5%. For
-  `horizon > 1` both tests now use the equal-weight (Hansen-Hodrick) HAC
-  covariance at lag `h - 1`, which is consistent under the null. They
-  fall back to Newey-West weights, with a warning, if it is not positive
-  definite. The efficiency test now regresses `e_t` on `e_{t-h}`,
-  because errors fewer than `h` periods apart are correlated even for
-  optimal forecasts. Results at `horizon = 1` are unchanged for these
-  two tests.
-
 - `ik_forecast_eval(test = "dm")` now applies the Harvey, Leybourne and
   Newbold (1997) correction with *t*(n - 1) p-values and the
   equal-weight long-run variance. It matches
   [`forecast::dm.test()`](https://pkg.robjhyndman.com/forecast/reference/dm.test.html)
-  and `nowcast::nc_dm_test()`. Previously it used Bartlett weights, no
-  correction and normal p-values, so statistics and p-values change at
-  every horizon (the README example moves from -2.63 to -2.46).
+  and `nowcast::nc_dm_test()` when that variance is positive. Previously
+  it used Bartlett weights, no correction and normal p-values, so
+  statistics and p-values change at every horizon (the README example
+  moves from -2.63 to -2.46).
 
 - [`ik_forecast_eval()`](https://charlescoverdale.github.io/inflationkit/reference/ik_forecast_eval.md)
   gains a `vcov` argument that takes a covariance function such as
   `sandwich::NeweyWest` for the bias and efficiency tests. Results gain
-  `vcov_type` and `horizon`. `horizon` is now validated.
+  `df`, `vcov_type` and `horizon`. `horizon` is now validated.
 
 - `forecast` added to Suggests for the cross-check tests.
 

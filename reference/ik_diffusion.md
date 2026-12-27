@@ -1,10 +1,11 @@
 # Compute an inflation diffusion index
 
 Measures the breadth of price increases across CPI components. For each
-period, computes the (weighted or unweighted) fraction of items with
-price changes exceeding a threshold. A diffusion index above 0.5
-indicates that more than half of items are experiencing above-threshold
-price increases.
+period, computes the share of items with price changes above a
+threshold, by weight or by number. With weights (the default), an index
+above 0.5 means that items making up more than half of the basket are
+above the threshold. With `weighted = FALSE` it means more than half of
+the items.
 
 ## Usage
 
@@ -26,18 +27,19 @@ ik_diffusion(
 
 - data:
 
-  A data.frame containing component-level inflation data.
+  A data.frame containing component-level inflation data: one row per
+  item and period, with price changes as proportions (`0.003` for 0.3%).
 
 - threshold:
 
   Character. The threshold rule: `"zero"` (price_change \> 0), `"mean"`
-  (above the cross-sectional mean), or `"target"` (above an annualised
-  target rate, converted to the period set by `frequency`).
+  (above the unweighted mean across items), or `"target"` (above an
+  annualised target rate, converted to the period set by `frequency`).
 
 - target:
 
-  Numeric. Annualised inflation target (for `"target"` threshold only).
-  Default `0.02` (2%).
+  Numeric. Annualised inflation target as a proportion (for the
+  `"target"` threshold only). Default `0.02` (2%).
 
 - weighted:
 
@@ -46,7 +48,8 @@ ik_diffusion(
 
 - date_col:
 
-  Character. Name of the date column. Default `"date"`.
+  Character. Name of the date column. Default `"date"`. Use `Date`
+  values, or text or numbers that sort in time order (`"2015-01"`).
 
 - item_col:
 
@@ -83,12 +86,16 @@ An S3 object of class `"ik_diffusion"` with elements:
 
   Logical. Whether weights were used.
 
+## Details
+
+A period with a missing price change is `NA`, with a warning.
+
 ## Examples
 
 ``` r
 data <- ik_sample_data("components")
 
-# Fraction of items with rising prices
+# Share of the basket with rising prices
 d <- ik_diffusion(data, threshold = "zero")
 print(d)
 #> 

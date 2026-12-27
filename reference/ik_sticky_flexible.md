@@ -24,7 +24,8 @@ ik_sticky_flexible(
 
 - data:
 
-  A data.frame containing component-level inflation data.
+  A data.frame containing component-level inflation data: one row per
+  item and period, with price changes as proportions (`0.003` for 0.3%).
 
 - classification:
 
@@ -35,7 +36,8 @@ ik_sticky_flexible(
 
 - date_col:
 
-  Character. Name of the date column. Default `"date"`.
+  Character. Name of the date column. Default `"date"`. Use `Date`
+  values, or text or numbers that sort in time order (`"2015-01"`).
 
 - item_col:
 
@@ -55,12 +57,13 @@ An S3 object of class `"ik_sticky_flex"` with elements:
 
 - result:
 
-  data.frame with columns: date, sticky, flexible, headline. A group
-  with no items in a period is `NA`.
+  data.frame with columns: date, sticky, flexible, headline. `headline`
+  covers the classified items only. A group with no items in a period is
+  `NA`, and so is one with a missing price change, with a warning.
 
 - classification:
 
-  Named logical vector mapping items to sticky/flexible.
+  Named logical vector mapping the items in `data` to sticky/flexible.
 
 ## References
 

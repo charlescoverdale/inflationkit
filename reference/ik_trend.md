@@ -37,10 +37,11 @@ ik_trend(
 
   Numeric or `NULL`. Smoothing parameter for the HP filter. If `NULL`,
   defaults based on `frequency`: 6.25 for annual, 1600 for quarterly
-  (Hodrick and Prescott, 1997), or 14400 for monthly (Backus and Kehoe,
-  1992). The annual value follows Ravn and Uhlig (2002), whose rule
-  gives 129600 for monthly data: set `lambda = 129600` for a monthly
-  trend as smooth as the quarterly and annual defaults.
+  (Hodrick and Prescott, 1997), or 14400 for monthly, a common
+  convention (1600 times the square of 3). The annual value follows Ravn
+  and Uhlig (2002), whose rule gives 129600 for monthly data: set
+  `lambda = 129600` for a monthly trend as smooth as the quarterly and
+  annual defaults.
 
 - window:
 
@@ -84,6 +85,12 @@ An S3 object of class `"ik_trend"` with elements:
   Numeric vector. The original series.
 
 ## References
+
+Beveridge, S. and Nelson, C. R. (1981). "A New Approach to Decomposition
+of Economic Time Series into Permanent and Transitory Components with
+Particular Attention to Measurement of the 'Business Cycle'." Journal of
+Monetary Economics, 7(2), 151-174.
+[doi:10.1016/0304-3932(81)90040-4](https://doi.org/10.1016/0304-3932%2881%2990040-4)
 
 Hodrick, R. J. and Prescott, E. C. (1997). "Postwar U.S. Business
 Cycles: An Empirical Investigation." Journal of Money, Credit and

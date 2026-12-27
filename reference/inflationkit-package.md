@@ -1,11 +1,12 @@
 # inflationkit: Inflation Decomposition, Core Measures, and Trend Estimation
 
-Tools for analysing inflation dynamics. Computes weighted contributions
-of price index components, core inflation measures (trimmed mean,
-weighted median, exclusion-based) following Bryan and Cecchetti (1994),
-inflation persistence via sum-of-AR-coefficients, diffusion indices,
-Phillips curve estimation, breakeven inflation, and trend inflation
-using the Beveridge-Nelson decomposition and Hodrick-Prescott filter.
+Tools for analysing inflation. Computes the contributions of price index
+components to the headline rate, core inflation (trimmed mean, weighted
+median, exclusion and asymmetric trim, see Bryan and Cecchetti (1994)
+[doi:10.3386/w4303](https://doi.org/10.3386/w4303) ), sticky and
+flexible price inflation, diffusion indices, persistence, Phillips
+curves, breakeven rates, trend inflation (including the Hodrick-Prescott
+filter and the Beveridge-Nelson decomposition), and tests of forecasts.
 All functions are pure computation and work with price data from any
 source.
 

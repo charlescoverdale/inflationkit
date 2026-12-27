@@ -28,7 +28,7 @@ Component breakdown, persistence, and Phillips curve
 
 ## Evaluation
 
-Forecast accuracy and cross-country comparison
+Forecast tests and comparison of core measures
 
 - [`ik_forecast_eval()`](https://charlescoverdale.github.io/inflationkit/reference/ik_forecast_eval.md)
   : Evaluate inflation forecasts
