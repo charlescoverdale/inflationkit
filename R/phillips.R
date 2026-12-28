@@ -66,6 +66,7 @@
 #'
 #' Phelps, E. S. (1967). "Phillips Curves, Expectations of Inflation and
 #' Optimal Unemployment over Time." Economica, 34(135), 254-281.
+#' \doi{10.2307/2552025}
 #'
 #' @export
 #' @examples

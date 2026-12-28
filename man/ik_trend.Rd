@@ -72,9 +72,9 @@ Economics, 7(2), 151-174. \doi{10.1016/0304-3932(81)90040-4}
 
 Hodrick, R. J. and Prescott, E. C. (1997). "Postwar U.S. Business Cycles:
 An Empirical Investigation." Journal of Money, Credit and Banking, 29(1),
-1-16.
+1-16. \doi{10.2307/2953682}
 
 Ravn, M. O. and Uhlig, H. (2002). "On Adjusting the Hodrick-Prescott
 Filter for the Frequency of Observations." Review of Economics and
-Statistics, 84(2), 371-376.
+Statistics, 84(2), 371-376. \doi{10.1162/003465302317411604}
 }

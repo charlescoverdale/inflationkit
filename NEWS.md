@@ -161,6 +161,10 @@ calculations.
   weight, not of the number of items. The monthly value of 14400 in
   `ik_trend()` is no longer credited to Backus and Kehoe (1992).
 
+* The papers cited in the help pages have a DOI or a link where one exists. The
+  package description gives 1993 as the year of the Bryan and Cecchetti working
+  paper it links to; 1994 is the year of the book chapter.
+
 ## Earlier changes
 
 * `ik_trend(method = "beveridge_nelson")` now returns the Beveridge-Nelson
@@ -174,7 +178,7 @@ calculations.
   equal-weight long-run variance. It matches `forecast::dm.test()` and
   `nowcast::nc_dm_test()` when that variance is positive. Previously it used
   Bartlett weights, no correction and normal p-values, so statistics and
-  p-values change at every horizon (the README example moves from -2.63 to
+  p-values change at every horizon (one short example moves from -2.63 to
   -2.46).
 * `ik_forecast_eval()` gains a `vcov` argument that takes a covariance
   function such as `sandwich::NeweyWest` for the bias and efficiency

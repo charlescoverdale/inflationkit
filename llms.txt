@@ -1,6 +1,6 @@
 # inflationkit
 
-> Tools for analysing inflation dynamics. Install with `install.packages("inflationkit")`.
+> Tools for analysing inflation. Computes the contributions of price index components to the headline rate, core inflation (trimmed mean, weighted median, exclusion and asymmetric trim, see Bryan and Cecchetti (1993) <doi:10.3386/w4303>), sticky and flexible price inflation, diffusion indices, persistence, Phillips curves, breakeven rates, trend inflation (including the Hodrick-Prescott filter and the Beveridge-Nelson decomposition), and tests of forecasts. All functions are pure computation and work with price data from any source. Install with `install.packages("inflationkit")`.
 
 Full API reference (for agents): https://raw.githubusercontent.com/charlescoverdale/inflationkit/main/llms-full.txt
 
@@ -20,9 +20,11 @@ Version: 0.1.1.9000. License: MIT.
 - [`ik_sticky_flexible()`](https://charlescoverdale.github.io/inflationkit/reference/ik_sticky_flexible.html): Decompose inflation into sticky and flexible components
 - [`ik_trend()`](https://charlescoverdale.github.io/inflationkit/reference/ik_trend.html): Estimate trend inflation
 
+## Guides
+
+
 ## Documentation
 
 - [Full reference](https://charlescoverdale.github.io/inflationkit/reference/)
 - [GitHub](https://github.com/charlescoverdale/inflationkit)
 - [CRAN](https://CRAN.R-project.org/package=inflationkit)
-

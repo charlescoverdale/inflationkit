@@ -74,8 +74,9 @@ print(p_hl)
 \references{
 Andrews, D. W. K. and Chen, H.-Y. (1994). "Approximately Median-Unbiased
 Estimation of Autoregressive Models." Journal of Business and Economic
-Statistics, 12(2), 187-204.
+Statistics, 12(2), 187-204. \doi{10.1080/07350015.1994.10510007}
 
 Marques, C. R. (2004). "Inflation Persistence: Facts or Artefacts?" ECB
 Working Paper No. 371.
+\url{https://www.ecb.europa.eu/pub/pdf/scpwps/ecbwp371.pdf}
 }

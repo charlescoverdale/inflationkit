@@ -85,6 +85,7 @@
 #' Mincer, J. A. and Zarnowitz, V. (1969). "The Evaluation of Economic
 #' Forecasts." In J. A. Mincer (ed.), Economic Forecasts and Expectations:
 #' Analysis of Forecasting Behavior and Performance, NBER, 3-46.
+#' <https://www.nber.org/books-and-chapters/economic-forecasts-and-expectations-analysis-forecasting-behavior-and-performance/evaluation-economic-forecasts>
 #'
 #' Nordhaus, W. D. (1987). "Forecasting Efficiency: Concepts and
 #' Applications." The Review of Economics and Statistics, 69(4), 667-674.
