@@ -60,6 +60,7 @@ prices, so the audience can check them against rates they know.
 ## What is already out there
 
 - **`Inflation`**: core inflation measures
+- **`hicp`**, **`piar`**: contributions, as part of building a price index
 - **`mFilter`**: Hodrick-Prescott and other filters
 - **`sandwich`**: robust standard errors
 - **`forecast`**: the Diebold-Mariano test, among much else
@@ -86,7 +87,7 @@ area.
 | Forecast tests | `ik_forecast_eval()` |
 | Made-up data for examples | `ik_sample_data()` |
 
-No downloads and no compiled code. Tables of components can use any column names.
+No downloads and no compiled code. Tables of components can use any column names. These slides describe version `r N$version` on GitHub.
 
 ::: notes
 Four functions take a table of components with any column names. The rest take
@@ -248,8 +249,7 @@ Be plain about these.
 {\large\bfseries Charles Coverdale\par}
 \vspace{0.5em}
 \texttt{charles.f.coverdale@gmail.com}\\
-\texttt{github.com/charlescoverdale/inflationkit}\\
-\texttt{charlescoverdale.github.io/publications}
+\texttt{github.com/charlescoverdale/inflationkit}
 \vspace{0.9em}
 
 \textbf{Data.} Office for National Statistics, licensed under the Open Government Licence v3.0.

@@ -28,17 +28,19 @@ good. \CRANpkg{inflationkit} puts these in one R package with a common
 style.
 
 Several of the pieces exist elsewhere. \CRANpkg{Inflation} computes core
-inflation measures, \CRANpkg{mFilter} has the Hodrick-Prescott and other
-filters, \CRANpkg{sandwich} has robust standard errors, and
-\CRANpkg{forecast} has the Diebold-Mariano test. The aim here is to
-cover the steps together, using inputs an inflation analyst already has,
-and to say plainly where a method is simple or a test is weak.
+inflation measures, \CRANpkg{hicp} and \CRANpkg{piar} compute
+contributions as part of building a price index, \CRANpkg{mFilter} has
+the Hodrick-Prescott and other filters, \CRANpkg{sandwich} has robust
+standard errors, and \CRANpkg{forecast} has the Diebold-Mariano test.
+The aim here is to cover the steps together, using inputs an inflation
+analyst already has, and to say plainly where a method is simple or a
+test is weak.
 
 The package has eleven functions, all starting with \code{ik\_}, and
-does no downloading. It depends on \CRANpkg{cli} and packages that come
-with R. This paper describes the development version, 0.1.1.9000, whose
-results differ from version 0.1.1 on CRAN in the ways listed near the
-end.
+does no downloading. Beyond the packages that come with R it needs
+\CRANpkg{cli} and \CRANpkg{rlang}. This paper describes the development
+version, 0.1.1.9000, whose results differ from version 0.1.1 on CRAN in
+the ways listed near the end.
 
 \subsection{Data}\label{data}
 
