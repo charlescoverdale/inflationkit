@@ -171,3 +171,57 @@ test_that("plot.ik_phillips returns invisibly", {
   result <- plot(pc)
   expect_identical(result, pc)
 })
+
+test_that("an expectations-augmented curve can leave out lagged inflation", {
+  set.seed(2)
+  slack <- rnorm(60)
+  expected <- 2 + rnorm(60, sd = 0.3)
+  infl <- 0.7 * expected - 0.3 * slack + rnorm(60, sd = 0.2)
+  pc <- ik_phillips(infl, slack, expected, type = "expectations_augmented",
+                    lags = 0)
+  fit <- lm(infl ~ slack + expected)
+  expect_equal(unname(pc$coefficients), unname(coef(fit)))
+  expect_equal(unname(pc$std_errors), unname(summary(fit)$coefficients[, 2]))
+  expect_equal(pc$n_obs, 60)
+  expect_equal(ik_phillips(infl, slack, lags = 0)$slope_estimate,
+               unname(coef(lm(infl ~ slack))[2]))
+  expect_error(ik_phillips(infl, slack, expected, type = "hybrid", lags = 0),
+               "at least 1")
+  expect_error(ik_phillips(infl, slack, lags = -1), "positive integer")
+})
+
+test_that("robust_se ignores case and refuses unknown names", {
+  d <- ik_sample_data("headline")
+  se <- function(r) {
+    ik_phillips(d$inflation, d$unemployment, robust_se = r)$std_errors
+  }
+  y <- d$inflation
+  z <- data.frame(y = y[5:80], slack = d$unemployment[5:80],
+                  embed(y, 5)[, -1])
+  X <- model.matrix(lm(y ~ ., z))
+  e <- residuals(lm(y ~ ., z))
+  S <- crossprod(X * e)
+  L <- floor(4 * (76 / 100)^(2 / 9))
+  for (j in seq_len(L)) {
+    g <- crossprod(X[(j + 1):76, ] * e[(j + 1):76], X[1:(76 - j), ] * e[1:(76 - j)])
+    S <- S + (1 - j / (L + 1)) * (g + t(g))
+  }
+  hac <- sqrt(diag(solve(crossprod(X)) %*% S %*% solve(crossprod(X))))
+  expect_equal(unname(se("hac")), unname(hac))
+  expect_equal(se("hc1"), se(TRUE))
+  for (bad in list("HC3", "", NA, 1, c("HAC", "HC1"))) {
+    expect_error(se(bad), "robust_se")
+  }
+})
+
+test_that("the Phillips curve chart draws the reported slope", {
+  d <- ik_sample_data("headline")
+  pc <- ik_phillips(d$inflation, d$unemployment)
+  line <- record_calls("ik_phillips", "abline", pc)[[1]]
+  expect_equal(line$b, pc$slope_estimate)
+  # Other regressors at their means
+  fit <- lm(y ~ ., data.frame(y = d$inflation[5:80], s = d$unemployment[5:80],
+                              embed(d$inflation, 5)[, -1]))
+  at_means <- sum(coef(fit)[-2] * colMeans(model.matrix(fit))[-2])
+  expect_equal(line$a, at_means)
+})

@@ -215,3 +215,33 @@ test_that("plot.ik_trend returns invisibly", {
   result <- plot(tr)
   expect_identical(result, tr)
 })
+
+test_that("the Beveridge-Nelson trend scales with the data", {
+  set.seed(3)
+  x <- cumsum(as.numeric(arima.sim(list(ar = 0.5), 60, sd = 0.3)))
+  a <- ik_trend(x, method = "beveridge_nelson")$trend
+  b <- ik_trend(x * 100, method = "beveridge_nelson")$trend
+  expect_equal(a * 100, b)
+  # 20 differences used to get an AR(10), losing half the trend
+  s <- ik_trend(x[1:21], method = "beveridge_nelson")
+  expect_lte(sum(is.na(s$trend)), 4)
+})
+
+test_that("an even moving-average window is centred", {
+  tr <- ik_trend(1:20, method = "moving_average", window = 4)
+  expect_equal(tr$trend, c(NA, NA, 3:18, NA, NA))
+  x <- c(3, 1, 4, 1, 5, 9, 2, 6)
+  expect_equal(
+    ik_trend(x, method = "moving_average", window = 4)$trend[4],
+    (0.5 * 1 + 4 + 1 + 5 + 0.5 * 9) / 4
+  )
+  expect_equal(ik_trend(x, method = "moving_average", window = 3)$trend,
+               c(NA, 8, 6, 10, 15, 16, 17, NA) / 3)
+  expect_equal(ik_trend(x, method = "moving_average", window = 1)$trend, x)
+  expect_error(ik_trend(x, method = "moving_average", window = 8),
+               "at least 9 observations")
+  pdf(NULL)
+  on.exit(dev.off())
+  expect_no_error(plot(tr))
+  expect_message(print(tr), "Mean trend: 10.5")
+})

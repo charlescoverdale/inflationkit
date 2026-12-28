@@ -162,3 +162,44 @@ test_that("ar_order validation rejects non-positive integer", {
   expect_error(ik_persistence(data$inflation, method = "sum_ar", ar_order = 0L))
   expect_error(ik_persistence(data$inflation, method = "sum_ar", ar_order = -1L))
 })
+
+test_that("automatic AR order leaves residual degrees of freedom", {
+  p <- ik_persistence(short)
+  expect_equal(p$ar_order, bic_order(short, 4))
+  expect_equal(p$ar_order, 2)
+  expect_equal(p$value, ar_sum(short, 2))
+  expect_equal(round(p$value, 3), 0.441)
+
+  set.seed(1)
+  est <- replicate(200, ik_persistence(as.numeric(arima.sim(list(ar = 0.5), 20)))$value)
+  expect_lt(mean(abs(est) > 1), 0.05)
+})
+
+test_that("a max_order that is too large is reduced with a message", {
+  expect_message(p <- ik_persistence(short, max_order = 10), "reduced from 10 to 4")
+  expect_equal(p$ar_order, 2)
+  expect_no_message(ik_persistence(short))
+  expect_no_message(ik_persistence(short, max_order = 3))
+})
+
+test_that("an ar_order with no residual degrees of freedom is an error", {
+  expect_error(ik_persistence(short, ar_order = 10), "at least 22 observations")
+  expect_equal(ik_persistence(short, ar_order = 9)$value, ar_sum(short, 9))
+})
+
+test_that("AR order and persistence do not depend on the units of the data", {
+  x <- ik_sample_data("headline")$inflation
+  for (scale in c(0.01, 1, 100)) {
+    p <- ik_persistence(x * scale)
+    expect_equal(p$ar_order, 1)
+    expect_equal(p$value, ar_sum(x, 1))
+  }
+  set.seed(1)
+  for (i in 1:20) {
+    z <- as.numeric(arima.sim(list(ar = c(0.5, 0.3)), 120, sd = 0.4)) + 2
+    orders <- vapply(c(0.01, 1, 100), function(s) {
+      as.numeric(ik_persistence(z * s)$ar_order)
+    }, numeric(1))
+    expect_equal(orders, rep(bic_order(z, 12), 3))
+  }
+})

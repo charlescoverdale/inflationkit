@@ -130,3 +130,17 @@ test_that("plot.ik_diffusion returns invisibly", {
   result <- plot(d)
   expect_identical(result, d)
 })
+
+test_that("the diffusion target is converted to the period of the data", {
+  d <- one_month(rep(0.25, 4), c(0.005, 0.010, 0.015, 0.050))
+  index <- function(data, ...) {
+    ik_diffusion(data, threshold = "target", ...)$diffusion$diffusion_index
+  }
+  expect_equal(index(d, frequency = "annual"), mean(d$price_change > 0.02))
+  d$price_change <- c(0.002, 0.003, 0.004, 0.006)
+  expect_equal(index(d, frequency = "quarterly"),
+               mean(d$price_change > 1.02^0.25 - 1))
+  d$price_change <- c(0.0010, 0.0016, 0.0017, 0.0030)
+  expect_equal(index(d), mean(d$price_change > 1.02^(1 / 12) - 1))
+  expect_equal(index(d), 0.5)
+})

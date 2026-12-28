@@ -182,3 +182,13 @@ test_that("ik_compare() says when periods differ", {
   )
   expect_no_warning(ik_compare(ik_core(d), ik_core(d, "weighted_median")))
 })
+
+test_that("unusable input gives a clear error", {
+  d <- one_month(c(0.6, NA), c(0.01, 0.02))
+  expect_error(ik_decompose(d), "NA values")
+  expect_error(ik_core(d), "NA values")
+  expect_error(ik_decompose(d[0, ]), "no rows")
+  expect_error(ik_trend(short, lambda = -5), "negative")
+  expect_error(ik_forecast_eval(1:10, rep(2, 10)), "constant")
+  expect_error(ik_forecast_eval(short + 1, short, test = "efficiency"), "constant")
+})

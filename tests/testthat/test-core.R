@@ -173,3 +173,61 @@ test_that("plot.ik_core returns invisibly", {
   result <- plot(core)
   expect_identical(result, core)
 })
+
+test_that("columns can have any name", {
+  std <- ik_sample_data("components")
+  d <- setNames(std, c("month", "category", "share", "pct_change"))
+  sticky <- setNames(rep(c(TRUE, FALSE), 5), unique(std$item))
+  call_it <- function(f, ...) {
+    f(d, date_col = "month", item_col = "category", weight_col = "share",
+      change_col = "pct_change", ...)
+  }
+  expect_equal(call_it(ik_decompose), ik_decompose(std))
+  expect_equal(call_it(ik_core), ik_core(std))
+  expect_equal(call_it(ik_diffusion), ik_diffusion(std))
+  expect_equal(call_it(ik_sticky_flexible, classification = sticky),
+               ik_sticky_flexible(std, sticky))
+  d$pct_change <- as.character(d$pct_change)
+  expect_error(call_it(ik_decompose), "pct_change")
+})
+
+test_that("items with no price are dropped in every core method", {
+  d <- rbind(
+    one_month(c(0.30, 0.10, 0.15, 0.25, 0.20), c(NA, -0.01, 0.01, 0.02, 0.05)),
+    transform(one_month(c(0.30, 0.10, 0.15, 0.25, 0.20), rep(NA_real_, 5)),
+              date = as.Date("2026-02-01"))
+  )
+  known <- d[!is.na(d$price_change), ]
+  known$weight <- known$weight / sum(known$weight)
+  for (m in c("trimmed_mean", "weighted_median", "exclusion", "asymmetric_trim")) {
+    out <- if (m == "exclusion") "b"
+    w <- capture_warnings(got <- ik_core(d, method = m, exclude = out))
+    expect_length(w, 1)
+    expect_match(w, "missing price change")
+    want <- ik_core(known, method = m, exclude = out)
+    expect_equal(got$core$core_inflation, c(want$core$core_inflation, NA))
+    expect_equal(got$headline$headline, c(want$headline$headline, NA))
+  }
+  # Cumulative weights 1/7, 5/14, 5/7: the median item is d
+  expect_equal(suppressWarnings(ik_core(d, "weighted_median"))$core$core_inflation[1], 0.02)
+})
+
+test_that("weighted median averages the two middle items at an exact tie", {
+  for (n in c(4, 6, 10, 12, 14, 18, 20, 24)) {
+    x <- sin(seq_len(n))
+    got <- ik_core(one_month(rep(1 / n, n), x), "weighted_median")
+    expect_equal(got$core$core_inflation, median(x))
+  }
+  odd <- cos(1:9)
+  expect_equal(ik_core(one_month(rep(1 / 9, 9), odd), "weighted_median")$core$core_inflation,
+               median(odd))
+  # Whole-number weights are the median of the repeated values
+  d <- ik_sample_data("components")
+  want <- vapply(split(d, d$date), function(s) {
+    median(rep(s$price_change, round(100 * s$weight)))
+  }, numeric(1))
+  expect_equal(ik_core(d, "weighted_median")$core$core_inflation, unname(want))
+  # and the limit of the trimmed mean
+  expect_equal(ik_core(d, "trimmed_mean", trim = 0.5 - 1e-7)$core$core_inflation,
+               unname(want))
+})

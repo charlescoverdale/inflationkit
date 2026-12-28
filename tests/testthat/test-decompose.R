@@ -144,3 +144,32 @@ test_that("plot.ik_decomposition returns invisibly", {
   result <- plot(decomp)
   expect_identical(result, decomp)
 })
+
+test_that("negative contributions are drawn below zero", {
+  d <- one_month(c(0.3, 0.2, 0.5), c(0.10, -0.10, 0.02),
+                 item = c("Food", "Energy", "Services"))
+  calls <- record_calls("ik_decomposition", "barplot", ik_decompose(d))
+  # Base R stacks each call from zero, so sum the heights call by call
+  tops <- lapply(calls, function(z) cumsum(z[[1]][, 1]))
+  expect_equal(max(unlist(tops)), 0.04)
+  expect_equal(min(unlist(tops)), -0.02)
+  expect_equal(calls[[1]]$ylim, c(-0.02, 0.04))
+})
+
+test_that("the contributions chart accepts dates that are not Dates", {
+  d <- one_month(c(0.6, 0.4), c(0.01, -0.02))
+  pdf(NULL)
+  on.exit(dev.off())
+  d$date <- "2026-01"
+  expect_no_error(plot(ik_decompose(d)))
+  d$date <- 2026
+  expect_no_error(plot(ik_decompose(d), ylim = c(-1, 1)))
+})
+
+test_that("ik_decompose() warns that it rescales a partial basket", {
+  d <- one_month(c(0.15, 0.12), c(0.01, -0.02), item = c("Food", "Transport"))
+  expect_warning(x <- ik_decompose(d), "Weights do not sum to 1 for date 2026-01-01")
+  expect_equal(x$contributions$contribution, c(0.15 * 0.01, -0.12 * 0.02) / 0.27)
+  expect_warning(ik_core(d), "Weights do not sum to 1 for date 2026-01-01")
+  expect_no_warning(ik_decompose(ik_sample_data("components")))
+})

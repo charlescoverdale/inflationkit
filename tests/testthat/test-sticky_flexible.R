@@ -144,3 +144,22 @@ test_that("plot.ik_sticky_flex returns invisibly", {
   result <- plot(sf)
   expect_identical(result, sf)
 })
+
+test_that("a group with no items is NA, not zero inflation", {
+  d <- data.frame(
+    date = as.Date(c("2026-01-01", "2026-01-01", "2026-02-01")),
+    item = c("Rent", "Fuel", "Fuel"),
+    weight = c(0.6, 0.4, 0.4), price_change = c(0.004, 0.010, 0.012)
+  )
+  sf <- ik_sticky_flexible(d, c(Rent = TRUE, Fuel = FALSE))
+  expect_equal(sf$result$sticky, c(0.004, NA))
+  expect_equal(sf$result$flexible, c(0.010, 0.012))
+  # No period has both groups
+  none <- ik_sticky_flexible(d[2:3, ], c(Rent = TRUE, Fuel = FALSE))
+  expect_true(all(is.na(none$result$sticky)))
+  pdf(NULL)
+  on.exit(dev.off())
+  expect_no_error(plot(none))
+  # Rent is classified but not in these data
+  expect_message(print(none), "Sticky items: 0")
+})
