@@ -196,14 +196,9 @@ ik_forecast_eval <- function(actual,
     df2 <- fit$df.residual
     label <- "OLS"
   } else {
-    X <- model.matrix(fit)
-    n <- nrow(X)
-    nu <- max(2, floor(0.4 * n^(2 / 3)))
-    cosines <- sqrt(2 / n) *
-      cos(pi * outer((seq_len(n) - 0.5) / n, seq_len(nu)))
-    omega <- crossprod(crossprod(cosines, X * residuals(fit))) / nu
-    bread <- solve(crossprod(X))
-    V <- n * bread %*% omega %*% bread
+    ewc <- .ewc_vcov(fit)
+    V <- ewc$vcov
+    nu <- ewc$nu
     df2 <- nu - q + 1
     scale <- df2 / nu
     label <- sprintf("equal-weighted cosine (%d terms)", nu)

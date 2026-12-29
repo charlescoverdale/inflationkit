@@ -31,12 +31,12 @@ same length as \code{inflation}.}
 
 \item{robust_se}{Logical or character. If \code{FALSE}, use OLS standard errors.
 If \code{TRUE} or \code{"HC1"}, compute HC1 heteroskedasticity-robust standard
-errors (MacKinnon and White, 1985). If \code{"HAC"}, compute heteroskedasticity
-and autocorrelation consistent standard errors with Bartlett weights (Newey
-and West, 1987) and the fixed lag \code{floor(4 * (n / 100)^(2 / 9))}. The lag
-depends on the sample size only: use \code{sandwich::NeweyWest()} for one chosen
-from the data. Upper or lower case; any other value is an error. Default
-\code{FALSE}.}
+errors (MacKinnon and White, 1985). If \code{"HAC"}, compute standard errors
+that also allow for correlation over time, with the equal-weighted cosine
+estimator of Lazarus, Lewis, Stock and Watson (2018): \code{floor(0.4 * n^(2/3))} cosine terms (at least 2), and p-values from the \emph{t}
+distribution with that many degrees of freedom. They are multiplied by
+\code{sqrt(n / (n - k))}, as in HC1, for the \code{k} coefficients. Upper or lower
+case; any other value is an error. Default \code{FALSE}.}
 }
 \value{
 An S3 object of class \code{"ik_phillips"} with elements:
@@ -44,6 +44,9 @@ An S3 object of class \code{"ik_phillips"} with elements:
 \item{coefficients}{Named numeric vector of estimated coefficients.}
 \item{std_errors}{Named numeric vector of standard errors.}
 \item{p_values}{Named numeric vector of p-values.}
+\item{df}{Numeric. Degrees of freedom of the \emph{t} distribution behind the
+p-values. A 95\% interval is the estimate plus or minus
+\code{qt(0.975, df)} standard errors.}
 \item{r_squared}{Numeric. R-squared of the regression.}
 \item{type}{Character. The Phillips curve type.}
 \item{slope_estimate}{Numeric. The estimated slope on the slack variable.}
@@ -61,10 +64,31 @@ Every type regresses inflation on slack and \code{lags} lags of inflation;
 \code{"expectations_augmented"} and \code{"hybrid"} add expectations. With the same
 number of lags those two are therefore the same regression. For the
 expectations-augmented curve of Friedman (1968) and Phelps (1967), which has
-no lagged inflation, set \code{lags = 0}. Its residuals are usually
-autocorrelated, which makes ordinary standard errors too small:
-\code{robust_se = "HAC"} reduces that but does not remove it. A hybrid curve needs
-at least one lag.
+no lagged inflation, set \code{lags = 0}. A hybrid curve needs at least one lag.
+}
+\section{Which standard errors}{
+
+With lags of inflation in the equation, little correlation is left in the
+residuals and ordinary standard errors usually do well. With \code{lags = 0} the residuals
+are usually correlated, ordinary standard errors are far too small, and
+\code{"HAC"} is the better choice. None is exact in a short sample. In simulations
+where slack has no effect and both series are persistent (autoregressive
+coefficients of 0.7 for inflation and 0.9 for slack), a test at a nominal 5\%
+found an effect this often:\tabular{rrrrr}{
+   Quarters \tab Lags \tab Ordinary \tab \code{"HC1"} \tab \code{"HAC"} \cr
+   40 \tab 4 \tab 9\% \tab 11\% \tab 10\% \cr
+   80 \tab 4 \tab 7\% \tab 9\% \tab 8\% \cr
+   240 \tab 4 \tab 5\% \tab 6\% \tab 6\% \cr
+   40 \tab 0 \tab 30\% \tab 34\% \tab 13\% \cr
+   80 \tab 0 \tab 33\% \tab 35\% \tab 11\% \cr
+   240 \tab 0 \tab 35\% \tab 36\% \tab 9\% \cr
+}
+
+
+The more persistent the two series, the higher the rates. If the errors are
+larger when slack is far from normal, ordinary standard errors go wrong with
+lags too (over 20\% in the same simulations), and \code{"HC1"} or \code{"HAC"} is
+better. Treat a p-value just below 0.05 as weak evidence.
 
 The line drawn by \code{plot()} has the reported slope, with the other terms held
 at their means.
@@ -73,6 +97,7 @@ The first \code{lags} observations only supply lags, so the sample must have at
 least \code{2 * lags + 3} observations, or \code{2 * lags + 4} with expectations.
 Estimates near that limit mean very little.
 }
+
 \examples{
 data <- ik_sample_data("headline")
 pc <- ik_phillips(data$inflation, data$unemployment, type = "traditional")
@@ -83,14 +108,14 @@ plot(pc)
 Friedman, M. (1968). "The Role of Monetary Policy." American Economic
 Review, 58(1), 1-17.
 
+Lazarus, E., Lewis, D. J., Stock, J. H. and Watson, M. W. (2018). "HAR
+Inference: Recommendations for Practice." Journal of Business and Economic
+Statistics, 36(4), 541-559. \doi{10.1080/07350015.2018.1506926}
+
 MacKinnon, J. G. and White, H. (1985). "Some Heteroskedasticity-Consistent
 Covariance Matrix Estimators with Improved Finite Sample Properties."
 Journal of Econometrics, 29(3), 305-325.
 \doi{10.1016/0304-4076(85)90158-7}
-
-Newey, W. K. and West, K. D. (1987). "A Simple, Positive Semi-Definite,
-Heteroskedasticity and Autocorrelation Consistent Covariance Matrix."
-Econometrica, 55(3), 703-708. \doi{10.2307/1913610}
 
 Phelps, E. S. (1967). "Phillips Curves, Expectations of Inflation and
 Optimal Unemployment over Time." Economica, 34(135), 254-281.

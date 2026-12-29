@@ -8,10 +8,30 @@
 #' `"expectations_augmented"` and `"hybrid"` add expectations. With the same
 #' number of lags those two are therefore the same regression. For the
 #' expectations-augmented curve of Friedman (1968) and Phelps (1967), which has
-#' no lagged inflation, set `lags = 0`. Its residuals are usually
-#' autocorrelated, which makes ordinary standard errors too small:
-#' `robust_se = "HAC"` reduces that but does not remove it. A hybrid curve needs
-#' at least one lag.
+#' no lagged inflation, set `lags = 0`. A hybrid curve needs at least one lag.
+#'
+#' @section Which standard errors:
+#' With lags of inflation in the equation, little correlation is left in the
+#' residuals and ordinary standard errors usually do well. With `lags = 0` the residuals
+#' are usually correlated, ordinary standard errors are far too small, and
+#' `"HAC"` is the better choice. None is exact in a short sample. In simulations
+#' where slack has no effect and both series are persistent (autoregressive
+#' coefficients of 0.7 for inflation and 0.9 for slack), a test at a nominal 5%
+#' found an effect this often:
+#'
+#' | Quarters | Lags | Ordinary | `"HC1"` | `"HAC"` |
+#' |---:|---:|---:|---:|---:|
+#' | 40 | 4 | 9% | 11% | 10% |
+#' | 80 | 4 | 7% | 9% | 8% |
+#' | 240 | 4 | 5% | 6% | 6% |
+#' | 40 | 0 | 30% | 34% | 13% |
+#' | 80 | 0 | 33% | 35% | 11% |
+#' | 240 | 0 | 35% | 36% | 9% |
+#'
+#' The more persistent the two series, the higher the rates. If the errors are
+#' larger when slack is far from normal, ordinary standard errors go wrong with
+#' lags too (over 20% in the same simulations), and `"HC1"` or `"HAC"` is
+#' better. Treat a p-value just below 0.05 as weak evidence.
 #'
 #' The line drawn by `plot()` has the reported slope, with the other terms held
 #' at their means.
@@ -32,18 +52,22 @@
 #'   `4`. `0` leaves them out, and is not allowed for `"hybrid"`.
 #' @param robust_se Logical or character. If `FALSE`, use OLS standard errors.
 #'   If `TRUE` or `"HC1"`, compute HC1 heteroskedasticity-robust standard
-#'   errors (MacKinnon and White, 1985). If `"HAC"`, compute heteroskedasticity
-#'   and autocorrelation consistent standard errors with Bartlett weights (Newey
-#'   and West, 1987) and the fixed lag `floor(4 * (n / 100)^(2 / 9))`. The lag
-#'   depends on the sample size only: use `sandwich::NeweyWest()` for one chosen
-#'   from the data. Upper or lower case; any other value is an error. Default
-#'   `FALSE`.
+#'   errors (MacKinnon and White, 1985). If `"HAC"`, compute standard errors
+#'   that also allow for correlation over time, with the equal-weighted cosine
+#'   estimator of Lazarus, Lewis, Stock and Watson (2018): `floor(0.4 *
+#'   n^(2/3))` cosine terms (at least 2), and p-values from the *t*
+#'   distribution with that many degrees of freedom. They are multiplied by
+#'   `sqrt(n / (n - k))`, as in HC1, for the `k` coefficients. Upper or lower
+#'   case; any other value is an error. Default `FALSE`.
 #'
 #' @return An S3 object of class `"ik_phillips"` with elements:
 #' \describe{
 #'   \item{coefficients}{Named numeric vector of estimated coefficients.}
 #'   \item{std_errors}{Named numeric vector of standard errors.}
 #'   \item{p_values}{Named numeric vector of p-values.}
+#'   \item{df}{Numeric. Degrees of freedom of the *t* distribution behind the
+#'     p-values. A 95% interval is the estimate plus or minus
+#'     `qt(0.975, df)` standard errors.}
 #'   \item{r_squared}{Numeric. R-squared of the regression.}
 #'   \item{type}{Character. The Phillips curve type.}
 #'   \item{slope_estimate}{Numeric. The estimated slope on the slack variable.}
@@ -55,14 +79,14 @@
 #' Friedman, M. (1968). "The Role of Monetary Policy." American Economic
 #' Review, 58(1), 1-17.
 #'
+#' Lazarus, E., Lewis, D. J., Stock, J. H. and Watson, M. W. (2018). "HAR
+#' Inference: Recommendations for Practice." Journal of Business and Economic
+#' Statistics, 36(4), 541-559. \doi{10.1080/07350015.2018.1506926}
+#'
 #' MacKinnon, J. G. and White, H. (1985). "Some Heteroskedasticity-Consistent
 #' Covariance Matrix Estimators with Improved Finite Sample Properties."
 #' Journal of Econometrics, 29(3), 305-325.
 #' \doi{10.1016/0304-4076(85)90158-7}
-#'
-#' Newey, W. K. and West, K. D. (1987). "A Simple, Positive Semi-Definite,
-#' Heteroskedasticity and Autocorrelation Consistent Covariance Matrix."
-#' Econometrica, 55(3), 703-708. \doi{10.2307/1913610}
 #'
 #' Phelps, E. S. (1967). "Phillips Curves, Expectations of Inflation and
 #' Optimal Unemployment over Time." Economica, 34(135), 254-281.
@@ -158,22 +182,22 @@ ik_phillips <- function(inflation,
   summ <- summary(fit)
 
   # Standard errors
+  coefs <- coef(fit)
+  df <- fit$df.residual
   if (identical(robust_se, "HC1")) {
     se <- .hc1_se(fit)
-    coefs <- coef(fit)
-    t_stats <- coefs / se
-    p_vals <- 2 * pt(abs(t_stats), df = fit$df.residual, lower.tail = FALSE)
   } else if (identical(robust_se, "HAC")) {
-    se <- .hac_se(fit)
-    coefs <- coef(fit)
-    t_stats <- coefs / se
-    p_vals <- 2 * pt(abs(t_stats), df = fit$df.residual, lower.tail = FALSE)
+    ewc <- .ewc_vcov(fit)
+    # Residuals are smaller than errors, so scale up as HC1 does. Lazarus and
+    # others leave this out; with 36 observations and 6 coefficients it takes
+    # false positives from 12% to 10%
+    se <- sqrt(diag(ewc$vcov) * length(y) / df)
+    df <- ewc$nu
   } else {
     se <- summ$coefficients[, 2]
-    p_vals <- summ$coefficients[, 4]
   }
+  p_vals <- 2 * pt(-abs(coefs / se), df = df)
 
-  coefs <- coef(fit)
   slope_est <- unname(coefs["slack"])
 
   structure(
@@ -181,6 +205,7 @@ ik_phillips <- function(inflation,
       coefficients = coefs,
       std_errors = se,
       p_values = p_vals,
+      df = df,
       r_squared = summ$r.squared,
       type = type,
       slope_estimate = slope_est,
@@ -230,37 +255,28 @@ ik_phillips <- function(inflation,
   se
 }
 
-#' Newey-West HAC standard errors (no external dependency)
+#' Covariance of the coefficients when errors may be correlated over time
 #'
-#' Bartlett kernel (Newey and West, 1987) with a fixed lag,
-#' floor(4 * (n / 100)^(2/9)). In Newey and West (1994) that is only the first
-#' step towards a bandwidth chosen from the data, which is not done here.
+#' The equal-weighted cosine estimator of Lazarus, Lewis, Stock and Watson
+#' (2018, equation 10). With scores z_t = x_t e_t and nu projections
+#'   L_j = sqrt(2 / n) * sum_t z_t cos(pi j (t - 1/2) / n),   j = 1, ..., nu,
+#' the long-run variance of z is Omega = sum_j L_j L_j' / nu, and the
+#' covariance of the coefficients is n (X'X)^-1 Omega (X'X)^-1. For small j the
+#' L_j are nearly independent with variance Omega, so one coefficient over its
+#' standard error is t with nu degrees of freedom. nu = 0.4 n^(2/3) is their
+#' recommendation (their equation 4, rounded down).
+#' @param fit An `lm` fit.
+#' @return List: vcov, nu.
 #' @noRd
-.hac_se <- function(fit) {
+.ewc_vcov <- function(fit) {
   X <- model.matrix(fit)
-  e <- residuals(fit)
-  n <- length(e)
-  k <- ncol(X)
-
-  L <- floor(4 * (n / 100)^(2 / 9))
-
-  # Compute S = sum of weighted autocovariance matrices (Bartlett kernel)
-  # Gamma_0
-  S <- crossprod(X * e)
-
-  for (j in seq_len(L)) {
-    w_j <- 1 - j / (L + 1)  # Bartlett kernel weight
-    # Gamma_j = sum_{t=j+1}^{n} (e_t * x_t) (e_{t-j} * x_{t-j})'
-    Gamma_j <- crossprod(X[(j + 1):n, , drop = FALSE] * e[(j + 1):n],
-                         X[1:(n - j), , drop = FALSE] * e[1:(n - j)])
-    S <- S + w_j * (Gamma_j + t(Gamma_j))
-  }
-
+  n <- nrow(X)
+  nu <- max(2, floor(0.4 * n^(2 / 3)))
+  cosines <- sqrt(2 / n) *
+    cos(pi * outer((seq_len(n) - 0.5) / n, seq_len(nu)))
+  omega <- crossprod(crossprod(cosines, X * residuals(fit))) / nu
   bread <- solve(crossprod(X))
-  V <- bread %*% S %*% bread
-  se <- sqrt(diag(V))
-  names(se) <- names(coef(fit))
-  se
+  list(vcov = n * bread %*% omega %*% bread, nu = nu)
 }
 
 #' @export

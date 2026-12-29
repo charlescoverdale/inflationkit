@@ -200,14 +200,18 @@ test_that("robust_se ignores case and refuses unknown names", {
                   embed(y, 5)[, -1])
   X <- model.matrix(lm(y ~ ., z))
   e <- residuals(lm(y ~ ., z))
-  S <- crossprod(X * e)
-  L <- floor(4 * (76 / 100)^(2 / 9))
-  for (j in seq_len(L)) {
-    g <- crossprod(X[(j + 1):76, ] * e[(j + 1):76], X[1:(76 - j), ] * e[1:(76 - j)])
-    S <- S + (1 - j / (L + 1)) * (g + t(g))
+  # Equal-weighted cosine estimator, one term at a time: floor(0.4 * 76^(2/3)) = 7
+  omega <- 0
+  for (j in 1:7) {
+    l <- sqrt(2 / 76) * colSums(X * e * cos(pi * j * (1:76 - 0.5) / 76))
+    omega <- omega + tcrossprod(l) / 7
   }
-  hac <- sqrt(diag(solve(crossprod(X)) %*% S %*% solve(crossprod(X))))
+  B <- solve(crossprod(X))
+  hac <- sqrt(diag(76 * B %*% omega %*% B) * 76 / 70)
   expect_equal(unname(se("hac")), unname(hac))
+  pc <- ik_phillips(d$inflation, d$unemployment, robust_se = "HAC")
+  expect_equal(pc$df, 7)
+  expect_equal(unname(pc$p_values), unname(2 * pt(-abs(coef(lm(y ~ ., z)) / hac), 7)))
   expect_equal(se("hc1"), se(TRUE))
   for (bad in list("HC3", "", NA, 1, c("HAC", "HC1"))) {
     expect_error(se(bad), "robust_se")
@@ -224,4 +228,21 @@ test_that("the Phillips curve chart draws the reported slope", {
                               embed(d$inflation, 5)[, -1]))
   at_means <- sum(coef(fit)[-2] * colMeans(model.matrix(fit))[-2])
   expect_equal(line$a, at_means)
+})
+
+test_that("HAC keeps false positives down when slack has no effect", {
+  # Newey-West with a short lag, used before, found an effect in 19% of these
+  # samples of 40 quarters with four lags, and in 26% with none
+  set.seed(4)
+  rate <- function(lags) {
+    p <- replicate(500, {
+      inflation <- arima.sim(list(ar = 0.7), 40)
+      slack <- arima.sim(list(ar = 0.9), 40)
+      ik_phillips(as.numeric(inflation), as.numeric(slack), lags = lags,
+                  robust_se = "HAC")$p_values[["slack"]]
+    })
+    mean(p < 0.05)
+  }
+  expect_lt(rate(4), 0.14)
+  expect_lt(rate(0), 0.18)
 })

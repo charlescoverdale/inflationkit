@@ -29,15 +29,11 @@ test_that("row order does not change any result", {
   expect_equal(a$headline$headline_inflation, ik_core(d)$headline$headline)
 })
 
-test_that("HC1 and HAC standard errors match sandwich", {
+test_that("HC1 standard errors match sandwich", {
   d <- ik_sample_data("headline")
-  se <- function(type) {
-    ik_phillips(d$inflation, d$unemployment, robust_se = type)$std_errors[["slack"]]
-  }
-  # sandwich 3.1: vcovHC(type = "HC1"), and NeweyWest(lag = 3, prewhite = FALSE,
-  # adjust = FALSE), lag 3 being floor(4 * 0.76^(2/9))
-  expect_equal(se("HC1"), 0.0753678060151, tolerance = 1e-9)
-  expect_equal(se("HAC"), 0.0662819615470, tolerance = 1e-9)
+  pc <- ik_phillips(d$inflation, d$unemployment, robust_se = "HC1")
+  # sandwich 3.1: vcovHC(type = "HC1")
+  expect_equal(pc$std_errors[["slack"]], 0.0753678060151, tolerance = 1e-9)
 })
 
 test_that("the HP trend matches mFilter and smoothing matches HoltWinters", {
