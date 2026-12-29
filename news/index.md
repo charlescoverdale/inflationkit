@@ -199,6 +199,11 @@ calculations.
   [`ik_trend()`](https://charlescoverdale.github.io/inflationkit/reference/ik_trend.md)
   is no longer credited to Backus and Kehoe (1992).
 
+- The papers cited in the help pages have a DOI or a link where one
+  exists. The package description gives 1993 as the year of the Bryan
+  and Cecchetti working paper it links to; 1994 is the year of the book
+  chapter.
+
 ### Earlier changes
 
 - `ik_trend(method = "beveridge_nelson")` now returns the
@@ -215,7 +220,7 @@ calculations.
   [`forecast::dm.test()`](https://pkg.robjhyndman.com/forecast/reference/dm.test.html)
   and `nowcast::nc_dm_test()` when that variance is positive. Previously
   it used Bartlett weights, no correction and normal p-values, so
-  statistics and p-values change at every horizon (the README example
+  statistics and p-values change at every horizon (one short example
   moves from -2.63 to -2.46).
 
 - [`ik_forecast_eval()`](https://charlescoverdale.github.io/inflationkit/reference/ik_forecast_eval.md)

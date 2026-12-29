@@ -69,6 +69,7 @@ An S3 object of class `"ik_sticky_flex"` with elements:
 
 Bils, M. and Klenow, P. J. (2004). "Some Evidence on the Importance of
 Sticky Prices." Journal of Political Economy, 112(5), 947-985.
+[doi:10.1086/422559](https://doi.org/10.1086/422559)
 
 Bryan, M. F. and Meyer, B. (2010). "Are Some Prices in the CPI More
 Forward Looking Than Others? We Think So." Federal Reserve Bank of

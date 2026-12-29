@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Inflation Decomposition, Core Measures, and Trend Estimation">
-<meta name="description" content="Tools for analysing inflation. Computes the contributions of price index components to the headline rate, core inflation (trimmed mean, weighted median, exclusion and asymmetric trim, see Bryan and Cecchetti (1994) &lt;doi:10.3386/w4303&gt;), sticky and flexible price inflation, diffusion indices, persistence, Phillips curves, breakeven rates, trend inflation (including the Hodrick-Prescott filter and the Beveridge-Nelson decomposition), and tests of forecasts. All functions are pure computation and work with price data from any source.">
-<meta property="og:description" content="Tools for analysing inflation. Computes the contributions of price index components to the headline rate, core inflation (trimmed mean, weighted median, exclusion and asymmetric trim, see Bryan and Cecchetti (1994) &lt;doi:10.3386/w4303&gt;), sticky and flexible price inflation, diffusion indices, persistence, Phillips curves, breakeven rates, trend inflation (including the Hodrick-Prescott filter and the Beveridge-Nelson decomposition), and tests of forecasts. All functions are pure computation and work with price data from any source.">
+<meta name="description" content="Tools for analysing inflation. Computes the contributions of price index components to the headline rate, core inflation (trimmed mean, weighted median, exclusion and asymmetric trim, see Bryan and Cecchetti (1993) &lt;doi:10.3386/w4303&gt;), sticky and flexible price inflation, diffusion indices, persistence, Phillips curves, breakeven rates, trend inflation (including the Hodrick-Prescott filter and the Beveridge-Nelson decomposition), and tests of forecasts. All functions are pure computation and work with price data from any source.">
+<meta property="og:description" content="Tools for analysing inflation. Computes the contributions of price index components to the headline rate, core inflation (trimmed mean, weighted median, exclusion and asymmetric trim, see Bryan and Cecchetti (1993) &lt;doi:10.3386/w4303&gt;), sticky and flexible price inflation, diffusion indices, persistence, Phillips curves, breakeven rates, trend inflation (including the Hodrick-Prescott filter and the Beveridge-Nelson decomposition), and tests of forecasts. All functions are pure computation and work with price data from any source.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -52,28 +52,68 @@
 
 <p>An R package for inflation analysis. Decompose headline inflation into component contributions, compute core measures (trimmed mean, weighted median, exclusion-based), estimate how persistent inflation is, fit Phillips curves, and extract the underlying trend from noisy price data.</p>
 <div class="section level2">
-<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
+<h2 id="why-inflationkit">Why inflationkit?<a class="anchor" aria-label="anchor" href="#why-inflationkit"></a>
+</h2>
+<p>UK consumer prices rose by 3.6 per cent in the year to November 2026. The Bank of England’s target is 2 per cent. Is that a problem that will last, or a few prices that will settle down by themselves?</p>
+<p>The headline cannot tell you, because it is noisy. Food and energy prices swing from month to month, which makes it hard to see whether inflation is rising or reacting to a temporary shock. Economists look through that noise with a standard set of questions:</p>
+<ul>
+<li>
+<strong>What is driving it?</strong> Split the headline into what each part of the basket adds</li>
+<li>
+<strong>Is it broad, or a few items?</strong> “Core” measures leave out the extreme price changes, or the items that swing the most</li>
+<li>
+<strong>Will it last?</strong> Persistence measures how long a shock takes to fade</li>
+<li>
+<strong>Is the economy running too hot?</strong> A Phillips curve compares inflation with unemployment</li>
+</ul>
+<p>Each has its own literature, its own formulas and its own ways to go wrong. <code>inflationkit</code> puts them in one place, for price data from any country.</p>
+</div>
+<div class="section level2">
+<h2 id="how-is-this-different-from-what-already-exists">How is this different from what already exists?<a class="anchor" aria-label="anchor" href="#how-is-this-different-from-what-already-exists"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Without inflationkit: a trimmed mean, leaving out 8% of the basket at each end</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">uk</span>, <span class="va">uk</span><span class="op">$</span><span class="va">date</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">month</span> <span class="op">&lt;-</span> <span class="va">month</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">month</span><span class="op">$</span><span class="va">price_change</span><span class="op">)</span>, <span class="op">]</span></span>
+<span>  <span class="va">upper</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="va">month</span><span class="op">$</span><span class="va">weight</span><span class="op">)</span></span>
+<span>  <span class="va">lower</span> <span class="op">&lt;-</span> <span class="va">upper</span> <span class="op">-</span> <span class="va">month</span><span class="op">$</span><span class="va">weight</span></span>
+<span>  <span class="va">kept</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">upper</span>, <span class="fl">0.92</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="va">lower</span>, <span class="fl">0.08</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">kept</span> <span class="op">*</span> <span class="va">month</span><span class="op">$</span><span class="va">price_change</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">kept</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># With inflationkit</span></span>
+<span><span class="fu"><a href="reference/ik_core.html">ik_core</a></span><span class="op">(</span><span class="va">uk</span>, method <span class="op">=</span> <span class="st">"trimmed_mean"</span>, trim <span class="op">=</span> <span class="fl">0.08</span><span class="op">)</span></span></code></pre></div>
+<p>In R these tools are scattered:</p>
+<ul>
+<li>
+<a href="https://CRAN.R-project.org/package=Inflation" class="external-link">Inflation</a> (last updated in 2017) computes four core measures, two of which, double weighting and the triple filter, are not here</li>
+<li>
+<a href="https://CRAN.R-project.org/package=hicp" class="external-link">hicp</a> downloads and combines Eurostat’s price indices, and <a href="https://CRAN.R-project.org/package=piar" class="external-link">piar</a> builds a price index from individual prices. Both compute contributions. Use them if you are making an index, and <code>inflationkit</code> once you have one</li>
+<li>
+<a href="https://CRAN.R-project.org/package=mFilter" class="external-link">mFilter</a> has more filters for trends, and <a href="https://CRAN.R-project.org/package=forecast" class="external-link">forecast</a> makes forecasts as well as comparing them</li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
+</h2>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"inflationkit"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Or install the development version from GitHub</span></span>
 <span><span class="co"># install.packages("devtools")</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"charlescoverdale/inflationkit"</span><span class="op">)</span></span></code></pre></div>
+<p>This page describes the development version, and some results differ from the version on CRAN: see the <a href="https://charlescoverdale.github.io/inflationkit/news/">change log</a>.</p>
 </div>
 <div class="section level2">
-<h2 id="why-inflationkit">Why inflationkit?<a class="anchor" aria-label="anchor" href="#why-inflationkit"></a>
+<h2 id="examples">Examples<a class="anchor" aria-label="anchor" href="#examples"></a>
 </h2>
-<p>Headline inflation is noisy. Food and energy prices swing from month to month, which makes it hard to tell whether inflation is rising or reacting to a temporary shock. “Core” measures (trimmed means, weighted medians, indices that leave items out), persistence, diffusion and trend estimates are the usual ways to look through that noise.</p>
-<p>In R these tools are scattered. The CRAN package <a href="https://CRAN.R-project.org/package=Inflation" class="external-link">Inflation</a> (last updated in 2017) computes core measures. Filters and forecast tests sit in general time-series packages such as <a href="https://CRAN.R-project.org/package=mFilter" class="external-link">mFilter</a> and <a href="https://CRAN.R-project.org/package=forecast" class="external-link">forecast</a>. <code>inflationkit</code> puts them in one place, for price data from any country.</p>
-</div>
-<div class="section level2">
-<h2 id="a-worked-example-uk-inflation">A worked example: UK inflation<a class="anchor" aria-label="anchor" href="#a-worked-example-uk-inflation"></a>
-</h2>
-<p>This builds UK consumer price inflation from its 12 divisions, with prices and basket weights from the Office for National Statistics through the <a href="https://CRAN.R-project.org/package=ons" class="external-link">ons</a> package.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/ons/" class="external-link">ons</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/inflationkit/">inflationkit</a></span><span class="op">)</span></span>
+<div class="section level3">
+<h3 id="id_1-what-is-driving-inflation">1. What is driving inflation?<a class="anchor" aria-label="anchor" href="#id_1-what-is-driving-inflation"></a>
+</h3>
+<p>The Office for National Statistics splits UK consumer prices into 12 divisions. This builds the table that most functions need, one row per item and month, with the <a href="https://CRAN.R-project.org/package=ons" class="external-link">ons</a> package:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/inflationkit/">inflationkit</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/ons/" class="external-link">ons</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">divisions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  item   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Food"</span>, <span class="st">"Alcohol and tobacco"</span>, <span class="st">"Clothing"</span>, <span class="st">"Housing and fuels"</span>,</span>
@@ -85,7 +125,7 @@
 <span>             <span class="st">"CHZX"</span>, <span class="st">"CHZY"</span>, <span class="st">"CHZZ"</span>, <span class="st">"CJUU"</span>, <span class="st">"CJUV"</span>, <span class="st">"CJUW"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">uk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">12</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="va">uk</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">12</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">price</span> <span class="op">&lt;-</span> <span class="fu">ons_get</span><span class="op">(</span><span class="va">divisions</span><span class="op">$</span><span class="va">index</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">)</span></span>
 <span>  <span class="va">basket</span> <span class="op">&lt;-</span> <span class="fu">ons_get</span><span class="op">(</span><span class="va">divisions</span><span class="op">$</span><span class="va">weight</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">)</span>   <span class="co"># one per year, in parts per 1,000</span></span>
 <span>  <span class="va">year</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">price</span><span class="op">$</span><span class="va">date</span>, <span class="st">"%Y"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">basket</span><span class="op">$</span><span class="va">date</span>, <span class="st">"%Y"</span><span class="op">)</span><span class="op">)</span></span>
@@ -96,280 +136,138 @@
 <span>    price_change <span class="op">=</span> <span class="va">price</span><span class="op">$</span><span class="va">value</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">price</span><span class="op">$</span><span class="va">value</span>, <span class="op">-</span><span class="fl">1</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">uk</span> <span class="op">&lt;-</span> <span class="va">uk</span><span class="op">[</span><span class="va">uk</span><span class="op">$</span><span class="va">date</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2017-01-01"</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">uk</span><span class="op">$</span><span class="va">date</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2026-11-01"</span><span class="op">)</span>, <span class="op">]</span></span></code></pre></div>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<span><span class="va">uk</span> <span class="op">&lt;-</span> <span class="va">uk</span><span class="op">[</span><span class="va">uk</span><span class="op">$</span><span class="va">date</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2017-01-01"</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">uk</span><span class="op">$</span><span class="va">date</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2026-11-01"</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="va">uk</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;            date  item    weight price_change</span></span>
+<span><span class="co">#&gt; 5590 2026-09-01 Other 0.0948886  0.001571092</span></span>
+<span><span class="co">#&gt; 5591 2026-10-01 Other 0.0948886  0.003137255</span></span>
+<span><span class="co">#&gt; 5592 2026-11-01 Other 0.0948886  0.001563722</span></span></code></pre></div>
+<p><code><a href="reference/ik_decompose.html">ik_decompose()</a></code> multiplies each price change by its weight, which gives the points it adds to the headline. Adding up the last 12 months:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">drivers</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_decompose.html">ik_decompose</a></span><span class="op">(</span><span class="va">uk</span><span class="op">)</span></span>
-<span><span class="va">drivers</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; -- Inflation Decomposition -----------------------------------------------------</span></span>
-<span><span class="co">#&gt; * Period: 2017-01-01 to 2026-11-01</span></span>
-<span><span class="co">#&gt; * Number of items: 12</span></span>
-<span><span class="co">#&gt; * Mean headline inflation: 0.3%</span></span>
+<span></span>
+<span><span class="va">year</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">drivers</span><span class="op">$</span><span class="va">contributions</span>, <span class="va">date</span> <span class="op">&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-11-01"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">year</span><span class="op">$</span><span class="va">contribution</span>, <span class="va">year</span><span class="op">$</span><span class="va">item</span>, <span class="va">sum</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co">#&gt;              Transport      Housing and fuels Restaurants and hotels </span></span>
+<span><span class="co">#&gt;                   0.89                   0.68                   0.50 </span></span>
+<span><span class="co">#&gt;                  Other             Recreation    Alcohol and tobacco </span></span>
+<span><span class="co">#&gt;                   0.32                   0.32                   0.20 </span></span>
+<span><span class="co">#&gt;                   Food              Education          Communication </span></span>
+<span><span class="co">#&gt;                   0.17                   0.13                   0.12 </span></span>
+<span><span class="co">#&gt;                 Health        Household goods               Clothing </span></span>
+<span><span class="co">#&gt;                   0.10                   0.07                   0.05</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">drivers</span>, main <span class="op">=</span> <span class="st">"What moved UK consumer prices each month"</span>,</span>
 <span>     ylab <span class="op">=</span> <span class="st">"Contribution (1 = 100%)"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-uk-decompose-1.png" alt="Stacked bars of the contribution of each of the 12 divisions to monthly UK inflation, December 2024 to November 2026"></p>
-<p>The headline built this way is within 0.11 percentage points of the published monthly figure in every month from January 2017 to November 2026, and within 0.14 points over any 12 months. It cannot match exactly, if only because the indices are published to one decimal place.</p>
+<p><img src="reference/figures/README-uk-decompose-1.png" alt="Stacked bars of the contribution of each of the 12 divisions to monthly UK inflation, December 2024 to November 2026. The largest total is in April 2025. Prices fell in January of both years."></p>
+<p>Transport and housing did the most, with 0.9 and 0.7 points, but prices rose in all 12 divisions. A headline built from 12 rounded indices, with the same weights all year, is not quite the official one: here it is within 0.14 points of the published rate over any 12 months.</p>
 </div>
-<div class="section level2">
-<h2 id="examples">Examples<a class="anchor" aria-label="anchor" href="#examples"></a>
-</h2>
-<p>The rest of this page uses made-up data that comes with the package: 10 CPI components over 120 months, and quarterly inflation, unemployment and output gap over 20 years.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_sample_data.html">ik_sample_data</a></span><span class="op">(</span><span class="st">"components"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span></span>
-<span><span class="co">#&gt;         date item weight price_change</span></span>
-<span><span class="co">#&gt; 1 2015-01-01 Food   0.15     0.008484</span></span>
-<span><span class="co">#&gt; 2 2015-02-01 Food   0.15     0.000741</span></span>
-<span><span class="co">#&gt; 3 2015-03-01 Food   0.15     0.004453</span></span>
-<span><span class="co">#&gt; 4 2015-04-01 Food   0.15     0.005531</span></span>
-<span><span class="co">#&gt; 5 2015-05-01 Food   0.15     0.004617</span></span>
-<span><span class="co">#&gt; 6 2015-06-01 Food   0.15     0.002576</span></span>
-<span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_sample_data.html">ik_sample_data</a></span><span class="op">(</span><span class="st">"headline"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">h</span><span class="op">)</span></span>
-<span><span class="co">#&gt;         date inflation output_gap unemployment</span></span>
-<span><span class="co">#&gt; 1 2005-01-01     2.500      0.000        5.500</span></span>
-<span><span class="co">#&gt; 2 2005-04-01     2.275      0.685        5.056</span></span>
-<span><span class="co">#&gt; 3 2005-07-01     1.963      0.796        5.303</span></span>
-<span><span class="co">#&gt; 4 2005-10-01     2.466      1.313        4.946</span></span>
-<span><span class="co">#&gt; 5 2006-01-01     2.760      0.888        5.536</span></span>
-<span><span class="co">#&gt; 6 2006-04-01     2.224     -0.073        5.446</span></span></code></pre></div>
 <div class="section level3">
-<h3 id="how-noisy-is-headline-inflation">How noisy is headline inflation?<a class="anchor" aria-label="anchor" href="#how-noisy-is-headline-inflation"></a>
+<h3 id="id_2-how-noisy-is-headline-inflation">2. How noisy is headline inflation?<a class="anchor" aria-label="anchor" href="#id_2-how-noisy-is-headline-inflation"></a>
 </h3>
-<p>Compare four core measures side by side. The trimmed mean, weighted median and asymmetric trim let each month’s distribution decide what to leave out. The exclusion method drops the same items every month.</p>
+<p>Compare three core measures side by side. The trimmed mean and the weighted median let each month’s prices decide what to leave out. The exclusion method drops the same items every month.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Cleveland Fed style: 8% off each tail</span></span>
-<span><span class="va">tm</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_core.html">ik_core</a></span><span class="op">(</span><span class="va">d</span>, method <span class="op">=</span> <span class="st">"trimmed_mean"</span>, trim <span class="op">=</span> <span class="fl">0.08</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># Cleveland Fed style: 8% off each end</span></span>
+<span><span class="va">trimmed</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_core.html">ik_core</a></span><span class="op">(</span><span class="va">uk</span>, method <span class="op">=</span> <span class="st">"trimmed_mean"</span>, trim <span class="op">=</span> <span class="fl">0.08</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Weighted median: the middle of the basket, by weight</span></span>
-<span><span class="va">wm</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_core.html">ik_core</a></span><span class="op">(</span><span class="va">d</span>, method <span class="op">=</span> <span class="st">"weighted_median"</span><span class="op">)</span></span>
+<span><span class="co"># The middle of the basket, by weight</span></span>
+<span><span class="va">median</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_core.html">ik_core</a></span><span class="op">(</span><span class="va">uk</span>, method <span class="op">=</span> <span class="st">"weighted_median"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Exclusion: drop food and transport</span></span>
-<span><span class="va">ex</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_core.html">ik_core</a></span><span class="op">(</span><span class="va">d</span>, method <span class="op">=</span> <span class="st">"exclusion"</span>, exclude <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Food"</span>, <span class="st">"Transport"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># Leave out food, and housing with its gas and electricity bills</span></span>
+<span><span class="va">excluded</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_core.html">ik_core</a></span><span class="op">(</span><span class="va">uk</span>, method <span class="op">=</span> <span class="st">"exclusion"</span>, exclude <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Food"</span>, <span class="st">"Housing and fuels"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Dallas Fed style: 24% off the bottom, 31% off the top</span></span>
-<span><span class="va">at</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_core.html">ik_core</a></span><span class="op">(</span><span class="va">d</span>, method <span class="op">=</span> <span class="st">"asymmetric_trim"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">comp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_compare.html">ik_compare</a></span><span class="op">(</span><span class="va">tm</span>, <span class="va">wm</span>, <span class="va">ex</span>, <span class="va">at</span>,</span>
-<span>                   labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Trimmed mean"</span>, <span class="st">"Weighted median"</span>,</span>
-<span>                              <span class="st">"Ex food &amp; transport"</span>, <span class="st">"Asymmetric trim"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">comp</span></span>
+<span><span class="va">compared</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_compare.html">ik_compare</a></span><span class="op">(</span><span class="va">trimmed</span>, <span class="va">median</span>, <span class="va">excluded</span>,</span>
+<span>                       labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Trimmed mean"</span>, <span class="st">"Weighted median"</span>, <span class="st">"Without food and housing"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">compared</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- Core Inflation Comparison ---------------------------------------------------</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- Summary Statistics --</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; * Trimmed mean: mean = 0.27%, SD = 0.00127</span></span>
-<span><span class="co">#&gt; * Weighted median: mean = 0.27%, SD = 0.00158</span></span>
-<span><span class="co">#&gt; * Ex food &amp; transport: mean = 0.26%, SD = 0.0014</span></span>
-<span><span class="co">#&gt; * Asymmetric trim: mean = 0.25%, SD = 0.00138</span></span>
-<span><span class="co">#&gt; * Headline: mean = 0.26%</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">comp</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-core-1.png" alt="Four core inflation measures and the headline rate, sample data"></p>
-<p>A core measure is not always calmer than the headline: with only 10 items the weighted median often rests on a single one.</p>
+<span><span class="co">#&gt; * Trimmed mean: mean = 0.29%, SD = 0.00377</span></span>
+<span><span class="co">#&gt; * Weighted median: mean = 0.26%, SD = 0.003</span></span>
+<span><span class="co">#&gt; * Without food and housing: mean = 0.27%, SD = 0.00438</span></span>
+<span><span class="co">#&gt; * Headline: mean = 0.3%</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">compared</span>, xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2021-01-01"</span>, <span class="st">"2026-11-01"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>     ylab <span class="op">=</span> <span class="st">"Change in one month (0.01 = 1%)"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="reference/figures/README-core-1.png" alt="Monthly UK inflation from 2021 to 2026 and three core measures. The headline jumps in April and October 2022, when the weighted median rises much less."></p>
+<p>Over the last 12 months the trimmed mean rose by 3.1 per cent and the weighted median by 3.0. So a few large increases explain part of the 3.6 per cent, but not most of the gap to the target. The third measure is no lower than the headline: which items you leave out matters.</p>
 </div>
 <div class="section level3">
-<h3 id="how-persistent-is-inflation">How persistent is inflation?<a class="anchor" aria-label="anchor" href="#how-persistent-is-inflation"></a>
+<h3 id="id_3-how-persistent-is-inflation">3. How persistent is inflation?<a class="anchor" aria-label="anchor" href="#id_3-how-persistent-is-inflation"></a>
 </h3>
-<p>Measure how quickly inflation returns to its mean after a shock. The more persistent it is, the longer a shock lasts.</p>
+<p>Measure how long a shock lasts. The half-life is the number of periods until half of it has gone for good.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/ik_persistence.html">ik_persistence</a></span><span class="op">(</span><span class="va">h</span><span class="op">$</span><span class="va">inflation</span>, method <span class="op">=</span> <span class="st">"sum_ar"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; -- Inflation Persistence -------------------------------------------------------</span></span>
-<span><span class="co">#&gt; * Method: Sum of AR Coefficients</span></span>
-<span><span class="co">#&gt; * AR order: 1</span></span>
-<span><span class="co">#&gt; * Persistence value: 0.647</span></span>
-<span><span class="co">#&gt; * Moderate persistence (sum of AR coefficients 0.5 to 0.8)</span></span>
-<span></span>
-<span><span class="co"># Half-life: how many quarters until a shock has halved for good?</span></span>
-<span><span class="fu"><a href="reference/ik_persistence.html">ik_persistence</a></span><span class="op">(</span><span class="va">h</span><span class="op">$</span><span class="va">inflation</span>, method <span class="op">=</span> <span class="st">"half_life"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">cpi</span> <span class="op">&lt;-</span> <span class="fu">ons_get</span><span class="op">(</span><span class="st">"D7G7"</span><span class="op">)</span>   <span class="co"># official rate over 12 months</span></span>
+<span><span class="va">cpi</span> <span class="op">&lt;-</span> <span class="va">cpi</span><span class="op">[</span><span class="va">cpi</span><span class="op">$</span><span class="va">date</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"1997-01-01"</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">cpi</span><span class="op">$</span><span class="va">date</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2026-11-01"</span><span class="op">)</span>, <span class="op">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">half_life</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_persistence.html">ik_persistence</a></span><span class="op">(</span><span class="va">cpi</span><span class="op">$</span><span class="va">value</span>, method <span class="op">=</span> <span class="st">"half_life"</span><span class="op">)</span></span>
+<span><span class="va">half_life</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- Inflation Persistence -------------------------------------------------------</span></span>
 <span><span class="co">#&gt; * Method: Half-Life</span></span>
-<span><span class="co">#&gt; * AR order: 1</span></span>
-<span><span class="co">#&gt; * Persistence value: 1.592</span></span>
-<span><span class="co">#&gt; * Low persistence (half-life &lt; 4 periods)</span></span></code></pre></div>
+<span><span class="co">#&gt; * AR order: 4</span></span>
+<span><span class="co">#&gt; * Persistence value: 25.7094</span></span>
+<span><span class="co">#&gt; * High persistence (half-life &gt; 12 periods)</span></span></code></pre></div>
+<p>About two years. Some of that is built in, because each 12-month rate shares 11 months with the one before. Even so, history says that inflation this far from target does not usually fix itself in a few months.</p>
 </div>
 <div class="section level3">
-<h3 id="is-there-a-phillips-curve">Is there a Phillips curve?<a class="anchor" aria-label="anchor" href="#is-there-a-phillips-curve"></a>
+<h3 id="id_4-is-there-a-phillips-curve">4. Is there a Phillips curve?<a class="anchor" aria-label="anchor" href="#id_4-is-there-a-phillips-curve"></a>
 </h3>
-<p>Estimate the relationship between inflation and unemployment. A negative slope means higher unemployment goes with lower inflation.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pc</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_phillips.html">ik_phillips</a></span><span class="op">(</span><span class="va">h</span><span class="op">$</span><span class="va">inflation</span>, <span class="va">h</span><span class="op">$</span><span class="va">unemployment</span>, type <span class="op">=</span> <span class="st">"traditional"</span>, lags <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="va">pc</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; -- Phillips Curve Estimation ---------------------------------------------------</span></span>
-<span><span class="co">#&gt; * Type: Traditional</span></span>
-<span><span class="co">#&gt; * Slope estimate: -0.1475 (p = 0.0801) *</span></span>
-<span><span class="co">#&gt; * R-squared: 0.4342</span></span>
-<span><span class="co">#&gt; * Observations: 76</span></span>
-<span></span>
-<span><span class="co"># Newey-West standard errors</span></span>
-<span><span class="fu"><a href="reference/ik_phillips.html">ik_phillips</a></span><span class="op">(</span><span class="va">h</span><span class="op">$</span><span class="va">inflation</span>, <span class="va">h</span><span class="op">$</span><span class="va">unemployment</span>, lags <span class="op">=</span> <span class="fl">4</span>, robust_se <span class="op">=</span> <span class="st">"HAC"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; -- Phillips Curve Estimation ---------------------------------------------------</span></span>
-<span><span class="co">#&gt; * Type: Traditional</span></span>
-<span><span class="co">#&gt; * Slope estimate: -0.1475 (p = 0.0293) **</span></span>
-<span><span class="co">#&gt; * R-squared: 0.4342</span></span>
-<span><span class="co">#&gt; * Observations: 76</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">pc</span>, xlab <span class="op">=</span> <span class="st">"Unemployment (%)"</span>, ylab <span class="op">=</span> <span class="st">"Inflation (%)"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-phillips-1.png" alt="Scatter of inflation against unemployment with the estimated slope, sample data"></p>
-</div>
-<div class="section level3">
-<h3 id="what-is-the-inflation-trend">What is the inflation trend?<a class="anchor" aria-label="anchor" href="#what-is-the-inflation-trend"></a>
-</h3>
-<p>Separate a smooth trend from short-run movements with the Hodrick-Prescott filter, or split permanent from transitory changes with the Beveridge-Nelson decomposition.</p>
+<p>Estimate the relationship between inflation and unemployment. A negative slope means that higher unemployment goes with lower inflation.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">hp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_trend.html">ik_trend</a></span><span class="op">(</span><span class="va">h</span><span class="op">$</span><span class="va">inflation</span>, method <span class="op">=</span> <span class="st">"hp"</span><span class="op">)</span></span>
-<span><span class="va">hp</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; -- Trend Inflation -------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; * Method: Hodrick-Prescott (lambda = 1600)</span></span>
-<span><span class="co">#&gt; * Mean trend: 1.526</span></span>
-<span><span class="co">#&gt; * Cycle volatility (SD): 0.3405</span></span>
-<span><span class="co">#&gt; * Observations: 80</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">hp</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-trend-1.png" alt="Inflation and its Hodrick-Prescott trend, sample data"></p>
+<code class="sourceCode R"><span><span class="va">jobs</span> <span class="op">&lt;-</span> <span class="fu">ons_get</span><span class="op">(</span><span class="st">"MGSX"</span>, frequency <span class="op">=</span> <span class="st">"quarterly"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">quarter</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="va">cpi</span><span class="op">$</span><span class="va">date</span>, <span class="st">"quarter"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">prices</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">quarter</span><span class="op">)</span>, inflation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">cpi</span><span class="op">$</span><span class="va">value</span>, <span class="va">quarter</span>, <span class="va">mean</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">both</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">prices</span>, <span class="va">jobs</span>, by <span class="op">=</span> <span class="st">"date"</span><span class="op">)</span>   <span class="co"># keeps the quarters that both have</span></span></code></pre></div>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="va">bn</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_trend.html">ik_trend</a></span><span class="op">(</span><span class="va">h</span><span class="op">$</span><span class="va">inflation</span>, method <span class="op">=</span> <span class="st">"beveridge_nelson"</span><span class="op">)</span></span>
-<span><span class="va">bn</span></span>
+<code class="sourceCode R"><span><span class="va">curve</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ik_phillips.html">ik_phillips</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">inflation</span>, <span class="va">both</span><span class="op">$</span><span class="va">value</span>, lags <span class="op">=</span> <span class="fl">4</span>, robust_se <span class="op">=</span> <span class="st">"HAC"</span><span class="op">)</span></span>
+<span><span class="va">curve</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; -- Trend Inflation -------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; * Method: Beveridge-Nelson Decomposition</span></span>
-<span><span class="co">#&gt; * Mean trend: 1.5139</span></span>
-<span><span class="co">#&gt; * Cycle volatility (SD): 0.0444</span></span>
-<span><span class="co">#&gt; * Observations: 80</span></span></code></pre></div>
+<span><span class="co">#&gt; -- Phillips Curve Estimation ---------------------------------------------------</span></span>
+<span><span class="co">#&gt; * Type: Traditional</span></span>
+<span><span class="co">#&gt; * Slope estimate: -0.0232 (p = 0.5776)</span></span>
+<span><span class="co">#&gt; * R-squared: 0.9278</span></span>
+<span><span class="co">#&gt; * Observations: 115</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">curve</span>, xlab <span class="op">=</span> <span class="st">"Unemployment (%)"</span>, ylab <span class="op">=</span> <span class="st">"Inflation (%)"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="reference/figures/README-phillips-1.png" alt="Scatter of UK quarterly inflation against unemployment since 1997. The highest inflation, in 2022 and 2023, came with low unemployment, but the estimated line is almost flat."></p>
+<p>Not one you could use. Once past inflation is allowed for, the slope for the UK since 1997 is close to zero and could be chance (p = 0.58). The high R-squared comes from past inflation, not from unemployment.</p>
 </div>
 <div class="section level3">
-<h3 id="are-these-inflation-forecasts-any-good">Are these inflation forecasts any good?<a class="anchor" aria-label="anchor" href="#are-these-inflation-forecasts-any-good"></a>
+<h3 id="id_5-are-inflation-forecasts-any-good">5. Are inflation forecasts any good?<a class="anchor" aria-label="anchor" href="#id_5-are-inflation-forecasts-any-good"></a>
 </h3>
-<p>Test whether forecasts are right on average and move one for one with the outcome (Mincer-Zarnowitz), or compare two competing forecasts (Diebold-Mariano).</p>
+<p>Here are two simple ways to forecast inflation a year ahead: assume it stays where it is, or assume it will be 2 per cent, the target. The Diebold-Mariano test asks whether one has been better than the other.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">actual</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.1</span>, <span class="fl">2.3</span>, <span class="fl">2.5</span>, <span class="fl">2.2</span>, <span class="fl">2.8</span>, <span class="fl">3.0</span>, <span class="fl">2.7</span>, <span class="fl">2.4</span><span class="op">)</span></span>
-<span><span class="va">forecast1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.0</span>, <span class="fl">2.2</span>, <span class="fl">2.3</span>, <span class="fl">2.1</span>, <span class="fl">2.5</span>, <span class="fl">2.8</span>, <span class="fl">2.6</span>, <span class="fl">2.3</span><span class="op">)</span></span>
-<span><span class="va">forecast2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.8</span>, <span class="fl">2.0</span>, <span class="fl">2.6</span>, <span class="fl">2.3</span>, <span class="fl">2.4</span>, <span class="fl">3.2</span>, <span class="fl">2.5</span>, <span class="fl">2.1</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">outcome</span> <span class="op">&lt;-</span> <span class="va">cpi</span><span class="op">$</span><span class="va">value</span><span class="op">[</span><span class="va">cpi</span><span class="op">$</span><span class="va">date</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2005-01-01"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">no_change</span> <span class="op">&lt;-</span> <span class="va">cpi</span><span class="op">$</span><span class="va">value</span><span class="op">[</span><span class="va">cpi</span><span class="op">$</span><span class="va">date</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2004-01-01"</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">outcome</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">target</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">outcome</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="reference/ik_forecast_eval.html">ik_forecast_eval</a></span><span class="op">(</span><span class="va">actual</span>, <span class="va">forecast1</span>, test <span class="op">=</span> <span class="st">"bias"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; -- Forecast Evaluation ---------------------------------------------------------</span></span>
-<span><span class="co">#&gt; * Test: Mincer-Zarnowitz Bias Test</span></span>
-<span><span class="co">#&gt; * Test statistic: F(2, 6) = 18.8543</span></span>
-<span><span class="co">#&gt; * p-value: 0.0026</span></span>
-<span><span class="co">#&gt; * Reject H0 (alpha = 0 and beta = 1): the forecasts are off on average, or move</span></span>
-<span><span class="co">#&gt;   too much or too little.</span></span>
-<span><span class="co">#&gt; * Coefficients: alpha = -0.179, beta = 1.14</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="op">(</span><span class="va">outcome</span> <span class="op">-</span> <span class="va">no_change</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span>   <span class="co"># typical miss, in points</span></span>
+<span><span class="co">#&gt; [1] 2.372434</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="op">(</span><span class="va">outcome</span> <span class="op">-</span> <span class="va">target</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 2.303395</span></span>
 <span></span>
-<span><span class="co"># Is forecast1 better than forecast2?</span></span>
-<span><span class="fu"><a href="reference/ik_forecast_eval.html">ik_forecast_eval</a></span><span class="op">(</span><span class="va">actual</span>, <span class="va">forecast1</span>, test <span class="op">=</span> <span class="st">"dm"</span>, forecast2 <span class="op">=</span> <span class="va">forecast2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/ik_forecast_eval.html">ik_forecast_eval</a></span><span class="op">(</span><span class="va">outcome</span>, <span class="va">no_change</span>, test <span class="op">=</span> <span class="st">"dm"</span>, forecast2 <span class="op">=</span> <span class="va">target</span>, horizon <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- Forecast Evaluation ---------------------------------------------------------</span></span>
 <span><span class="co">#&gt; * Test: Diebold-Mariano Test</span></span>
-<span><span class="co">#&gt; * Test statistic: t(7) = -2.4607</span></span>
-<span><span class="co">#&gt; * p-value: 0.0434</span></span>
-<span><span class="co">#&gt; * Forecast 1 is significantly more accurate than Forecast 2.</span></span>
-<span><span class="co">#&gt; * Coefficients: mean_loss_diff = -0.0387</span></span></code></pre></div>
-<p>For forecasts made more than one period ahead, set <code>horizon</code>: errors then overlap, and ordinary standard errors are too small.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="what-data-do-i-need">What data do I need?<a class="anchor" aria-label="anchor" href="#what-data-do-i-need"></a>
-</h2>
-<p>Four functions (<code><a href="reference/ik_decompose.html">ik_decompose()</a></code>, <code><a href="reference/ik_core.html">ik_core()</a></code>, <code><a href="reference/ik_diffusion.html">ik_diffusion()</a></code> and <code><a href="reference/ik_sticky_flexible.html">ik_sticky_flexible()</a></code>) take a data frame with one row per item and period:</p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>Column</th>
-<th>What it is</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code>date</code></td>
-<td>Date of the observation, as a <code>Date</code>, or text or a number that sorts in time order (<code>"2024-01"</code>, <code>2024</code>)</td>
-</tr>
-<tr>
-<td><code>item</code></td>
-<td>Component name (e.g. <code>"Food"</code>, <code>"Housing"</code>, <code>"Transport"</code>)</td>
-</tr>
-<tr>
-<td><code>weight</code></td>
-<td>Basket weight as a proportion (0.15 = 15%). Should sum to 1 within each period; if not, the functions rescale with a warning.</td>
-</tr>
-<tr>
-<td><code>price_change</code></td>
-<td>Price change over the period as a proportion (0.003 = 0.3%).</td>
-</tr>
-</tbody>
-</table>
-<p>If your columns have other names, say which is which:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">mine</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">d</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"month"</span>, <span class="st">"category"</span>, <span class="st">"share"</span>, <span class="st">"pct_change"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/ik_decompose.html">ik_decompose</a></span><span class="op">(</span><span class="va">mine</span>, date_col <span class="op">=</span> <span class="st">"month"</span>, item_col <span class="op">=</span> <span class="st">"category"</span>,</span>
-<span>             weight_col <span class="op">=</span> <span class="st">"share"</span>, change_col <span class="op">=</span> <span class="st">"pct_change"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; -- Inflation Decomposition -----------------------------------------------------</span></span>
-<span><span class="co">#&gt; * Period: 2015-01-01 to 2024-12-01</span></span>
-<span><span class="co">#&gt; * Number of items: 10</span></span>
-<span><span class="co">#&gt; * Mean headline inflation: 0.26%</span></span></code></pre></div>
-<p><code><a href="reference/ik_compare.html">ik_compare()</a></code> takes results from <code><a href="reference/ik_core.html">ik_core()</a></code>. The others (<code><a href="reference/ik_persistence.html">ik_persistence()</a></code>, <code><a href="reference/ik_phillips.html">ik_phillips()</a></code>, <code><a href="reference/ik_trend.html">ik_trend()</a></code>, <code><a href="reference/ik_forecast_eval.html">ik_forecast_eval()</a></code>, <code><a href="reference/ik_breakeven.html">ik_breakeven()</a></code>) take plain numeric vectors.</p>
-<div class="section level3">
-<h3 id="where-to-find-cpi-data">Where to find CPI data<a class="anchor" aria-label="anchor" href="#where-to-find-cpi-data"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr>
-<th>Source</th>
-<th>Coverage</th>
-<th>How to get into R</th>
-</tr></thead>
-<tbody>
-<tr>
-<td>ONS (UK CPI)</td>
-<td>United Kingdom</td>
-<td><a href="https://CRAN.R-project.org/package=ons" class="external-link">ons</a></td>
-</tr>
-<tr>
-<td>BLS (US CPI)</td>
-<td>United States</td>
-<td>
-<a href="https://CRAN.R-project.org/package=fred" class="external-link">fred</a>: for example <code>CPIUFDSL</code> (food), <code>CPIHOSSL</code> (housing), <code>CPITRNSL</code> (transportation)</td>
-</tr>
-<tr>
-<td>ECB (HICP)</td>
-<td>Euro area</td>
-<td><a href="https://CRAN.R-project.org/package=readecb" class="external-link">readecb</a></td>
-</tr>
-<tr>
-<td>OECD</td>
-<td>OECD members and others</td>
-<td><a href="https://CRAN.R-project.org/package=readoecd" class="external-link">readoecd</a></td>
-</tr>
-<tr>
-<td>World Bank</td>
-<td>Most countries</td>
-<td><a href="https://CRAN.R-project.org/package=WDI" class="external-link">WDI</a></td>
-</tr>
-<tr>
-<td>Statistics offices</td>
-<td>Any country</td>
-<td>Download from the national statistics website</td>
-</tr>
-</tbody>
-</table>
+<span><span class="co">#&gt; * Test statistic: t(262) = 0.1619</span></span>
+<span><span class="co">#&gt; * p-value: 0.8715</span></span>
+<span><span class="co">#&gt; * No significant difference in predictive accuracy between the two forecasts.</span></span>
+<span><span class="co">#&gt; * Horizon 12; variance: equal-weight long-run variance (lag 11)</span></span>
+<span><span class="co">#&gt; * Coefficients: mean_loss_diff = 0.3228</span></span></code></pre></div>
+<p>Neither: both have missed by more than two points on this measure, and the difference could be chance. <code>horizon = 12</code> matters. Forecasts for the year ahead overlap from one month to the next, and ordinary standard errors would be too small.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a>
 </h2>
+<div class="section level3">
+<h3 id="take-inflation-apart">Take inflation apart<a class="anchor" aria-label="anchor" href="#take-inflation-apart"></a>
+</h3>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -377,73 +275,126 @@
 </colgroup>
 <thead><tr>
 <th>Function</th>
-<th>Description</th>
+<th>What it does</th>
 </tr></thead>
 <tbody>
 <tr>
 <td><code><a href="reference/ik_decompose.html">ik_decompose()</a></code></td>
-<td>Weighted contributions of CPI components to headline inflation</td>
-</tr>
-<tr>
-<td><code><a href="reference/ik_core.html">ik_core()</a></code></td>
-<td>Core inflation (trimmed mean, weighted median, exclusion, asymmetric trim)</td>
-</tr>
-<tr>
-<td><code><a href="reference/ik_sticky_flexible.html">ik_sticky_flexible()</a></code></td>
-<td>Sticky and flexible price inflation, on a split you supply</td>
-</tr>
-<tr>
-<td><code><a href="reference/ik_persistence.html">ik_persistence()</a></code></td>
-<td>Inflation persistence (sum of AR coefficients, half-life, largest root)</td>
+<td>The points that each item adds to headline inflation</td>
 </tr>
 <tr>
 <td><code><a href="reference/ik_diffusion.html">ik_diffusion()</a></code></td>
-<td>Diffusion index (share of the basket, or of the items, with rising prices)</td>
+<td>The share of the basket, or of the items, with rising prices</td>
 </tr>
 <tr>
-<td><code><a href="reference/ik_phillips.html">ik_phillips()</a></code></td>
-<td>Phillips curve estimation (traditional, expectations-augmented, hybrid)</td>
-</tr>
-<tr>
-<td><code><a href="reference/ik_breakeven.html">ik_breakeven()</a></code></td>
-<td>Breakeven inflation from nominal and real bond yields</td>
-</tr>
-<tr>
-<td><code><a href="reference/ik_trend.html">ik_trend()</a></code></td>
-<td>Trend extraction (HP filter, Beveridge-Nelson, exponential smoothing, moving average)</td>
-</tr>
-<tr>
-<td><code><a href="reference/ik_forecast_eval.html">ik_forecast_eval()</a></code></td>
-<td>Forecast evaluation (Mincer-Zarnowitz, predictability of errors, Diebold-Mariano)</td>
-</tr>
-<tr>
-<td><code><a href="reference/ik_compare.html">ik_compare()</a></code></td>
-<td>Compare core inflation measures side by side</td>
-</tr>
-<tr>
-<td><code><a href="reference/ik_sample_data.html">ik_sample_data()</a></code></td>
-<td>Made-up CPI and macro data for examples</td>
+<td><code><a href="reference/ik_sticky_flexible.html">ik_sticky_flexible()</a></code></td>
+<td>Inflation for prices that change rarely and prices that change often, on a split you supply</td>
 </tr>
 </tbody>
 </table>
-<p>Every function except <code><a href="reference/ik_sample_data.html">ik_sample_data()</a></code> returns an object with a <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> method. All but <code><a href="reference/ik_persistence.html">ik_persistence()</a></code> and <code><a href="reference/ik_forecast_eval.html">ik_forecast_eval()</a></code> also have a <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> method, which takes your own titles, axis labels and limits.</p>
+</div>
+<div class="section level3">
+<h3 id="find-the-underlying-rate">Find the underlying rate<a class="anchor" aria-label="anchor" href="#find-the-underlying-rate"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Function</th>
+<th>What it does</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code><a href="reference/ik_core.html">ik_core()</a></code></td>
+<td>Core inflation: trimmed mean, weighted median, exclusion or asymmetric trim</td>
+</tr>
+<tr>
+<td><code><a href="reference/ik_compare.html">ik_compare()</a></code></td>
+<td>Core measures side by side</td>
+</tr>
+<tr>
+<td><code><a href="reference/ik_trend.html">ik_trend()</a></code></td>
+<td>The trend in any series: Hodrick-Prescott, Beveridge-Nelson, exponential smoothing or moving average</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="explain-and-predict">Explain and predict<a class="anchor" aria-label="anchor" href="#explain-and-predict"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Function</th>
+<th>What it does</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code><a href="reference/ik_persistence.html">ik_persistence()</a></code></td>
+<td>How long shocks last: sum of autoregressive coefficients, half-life or largest root</td>
+</tr>
+<tr>
+<td><code><a href="reference/ik_phillips.html">ik_phillips()</a></code></td>
+<td>Phillips curves: traditional, expectations-augmented or hybrid</td>
+</tr>
+<tr>
+<td><code><a href="reference/ik_breakeven.html">ik_breakeven()</a></code></td>
+<td>The inflation rate that bond yields imply</td>
+</tr>
+<tr>
+<td><code><a href="reference/ik_forecast_eval.html">ik_forecast_eval()</a></code></td>
+<td>Tests of forecasts: right on average, errors that cannot be predicted, or better than a rival</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="data-to-practise-on">Data to practise on<a class="anchor" aria-label="anchor" href="#data-to-practise-on"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Function</th>
+<th>What it does</th>
+</tr></thead>
+<tbody><tr>
+<td><code><a href="reference/ik_sample_data.html">ik_sample_data()</a></code></td>
+<td>Made-up data: 10 items over 120 months, or inflation, unemployment and the output gap over 80 quarters</td>
+</tr></tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="good-to-know">Good to know<a class="anchor" aria-label="anchor" href="#good-to-know"></a>
+</h3>
+<ul>
+<li>
+<code><a href="reference/ik_decompose.html">ik_decompose()</a></code>, <code><a href="reference/ik_core.html">ik_core()</a></code>, <code><a href="reference/ik_diffusion.html">ik_diffusion()</a></code> and <code><a href="reference/ik_sticky_flexible.html">ik_sticky_flexible()</a></code> take a table with the columns <code>date</code>, <code>item</code>, <code>weight</code> and <code>price_change</code>. If yours have other names, say so: <code>ik_core(mine, item_col = "category")</code>
+</li>
+<li>Price changes and weights are proportions: 0.003 is 0.3 per cent. Weights should sum to 1 in each period; if not, they are rescaled with a warning</li>
+<li>The other functions take plain series, in per cent or proportions as you like</li>
+<li>Use the most detailed items you can get. With 12 large groups, a weighted median often rests on a single one</li>
+<li>The ONS series used here are not seasonally adjusted, so some of the movement from month to month comes back every year. Compare 12-month rates, or the same month in different years</li>
+<li>Most results can be drawn with <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>, which takes your own titles, labels and limits. Persistence and forecast tests are only printed</li>
+</ul>
+</div>
 </div>
 <div class="section level2">
 <h2 id="academic-references">Academic references<a class="anchor" aria-label="anchor" href="#academic-references"></a>
 </h2>
 <ul>
-<li>Bryan, M.F. &amp; Cecchetti, S.G. (1994). “Measuring Core Inflation.” In <em>Monetary Policy</em>, ed. N.G. Mankiw, University of Chicago Press, 195-219. (NBER Working Paper <a href="https://www.nber.org/papers/w4303" class="external-link">w4303</a>)</li>
-<li>Bryan, M.F. &amp; Meyer, B. (2010). “Are Some Prices in the CPI More Forward Looking Than Others? We Think So.” Federal Reserve Bank of Cleveland, <em>Economic Commentary</em> 2010-02. <a href="https://doi.org/10.26509/frbc-ec-201002" class="external-link">doi:10.26509/frbc-ec-201002</a>
-</li>
-<li>Marques, C.R. (2004). “Inflation Persistence: Facts or Artefacts?” ECB Working Paper No. 371.</li>
-<li>Beveridge, S. &amp; Nelson, C.R. (1981). “A New Approach to Decomposition of Economic Time Series into Permanent and Transitory Components with Particular Attention to Measurement of the ‘Business Cycle’.” <em>Journal of Monetary Economics</em>, 7(2), 151-174. <a href="https://doi.org/10.1016/0304-3932(81)90040-4" class="external-link">doi:10.1016/0304-3932(81)90040-4</a>
-</li>
-<li>Diebold, F.X. &amp; Mariano, R.S. (1995). “Comparing Predictive Accuracy.” <em>Journal of Business &amp; Economic Statistics</em>, 13(3), 253-263. <a href="https://doi.org/10.1080/07350015.1995.10524599" class="external-link">doi:10.1080/07350015.1995.10524599</a>
-</li>
-<li>Lazarus, E., Lewis, D.J., Stock, J.H. &amp; Watson, M.W. (2018). “HAR Inference: Recommendations for Practice.” <em>Journal of Business &amp; Economic Statistics</em>, 36(4), 541-559. <a href="https://doi.org/10.1080/07350015.2018.1506926" class="external-link">doi:10.1080/07350015.2018.1506926</a>
-</li>
+<li>Bryan, M.F. and Cecchetti, S.G. (1994). “Measuring Core Inflation.” In N.G. Mankiw (ed.), <em>Monetary Policy</em>, University of Chicago Press, 195-219. <a href="https://www.nber.org/books-and-chapters/monetary-policy/measuring-core-inflation" class="external-link">NBER chapter</a>. The case for the trimmed mean and the weighted median</li>
+<li>Marques, C.R. (2004). “Inflation Persistence: Facts or Artefacts?” <em>ECB Working Paper</em>, No. 371. <a href="https://www.ecb.europa.eu/pub/pdf/scpwps/ecbwp371.pdf" class="external-link">PDF</a>. How to measure persistence, and why the assumed mean matters</li>
+<li>Diebold, F.X. and Mariano, R.S. (1995). “Comparing Predictive Accuracy.” <em>Journal of Business &amp; Economic Statistics</em>, 13(3), 253-263. <a href="https://doi.org/10.1080/07350015.1995.10524599" class="external-link">doi:10.1080/07350015.1995.10524599</a>. The test of one forecast against another</li>
 </ul>
-<p>Each help page lists the sources for its own method.</p>
+<p>The help page of each function lists the sources for its own method.</p>
 </div>
 <div class="section level2">
 <h2 id="related-packages">Related packages<a class="anchor" aria-label="anchor" href="#related-packages"></a>
@@ -455,44 +406,54 @@
 </colgroup>
 <thead><tr>
 <th>Package</th>
-<th>Description</th>
+<th>What it adds</th>
 </tr></thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/charlescoverdale/inflateR" class="external-link">inflateR</a></td>
-<td>Adjust monetary values for inflation (simpler companion)</td>
+<td><a href="https://github.com/charlescoverdale/ons" class="external-link">ons</a></td>
+<td>UK official statistics, used above</td>
 </tr>
 <tr>
-<td><a href="https://github.com/charlescoverdale/ons" class="external-link">ons</a></td>
-<td>UK Office for National Statistics data (CPI, CPIH, RPI, GDP and more)</td>
+<td><a href="https://github.com/charlescoverdale/inflateR" class="external-link">inflateR</a></td>
+<td>Turns past amounts of money into today’s prices</td>
 </tr>
 <tr>
 <td><a href="https://github.com/charlescoverdale/fred" class="external-link">fred</a></td>
-<td>Federal Reserve Economic Data (includes US CPI)</td>
+<td>US consumer prices, such as <code>CPIUFDSL</code> (food), <code>CPIHOSSL</code> (housing) and <code>CPITRNSL</code> (transport)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/charlescoverdale/readecb" class="external-link">readecb</a></td>
-<td>European Central Bank data (includes HICP)</td>
+<td>Euro area consumer prices</td>
 </tr>
 <tr>
 <td><a href="https://github.com/charlescoverdale/readoecd" class="external-link">readoecd</a></td>
-<td>OECD data (includes consumer prices)</td>
+<td>Inflation in the 38 OECD members</td>
 </tr>
 <tr>
 <td><a href="https://github.com/charlescoverdale/nowcast" class="external-link">nowcast</a></td>
-<td>Economic nowcasting</td>
+<td>Estimates of the current quarter before the official figures</td>
 </tr>
 <tr>
 <td><a href="https://github.com/charlescoverdale/mpshock" class="external-link">mpshock</a></td>
-<td>Monetary policy shock series</td>
+<td>Monetary policy surprises for the US, UK and Australia</td>
+</tr>
+<tr>
+<td><a href="https://CRAN.R-project.org/package=WDI" class="external-link">WDI</a></td>
+<td>World Bank data, including consumer prices for most countries</td>
 </tr>
 </tbody>
 </table>
 </div>
 <div class="section level2">
-<h2 id="issues">Issues<a class="anchor" aria-label="anchor" href="#issues"></a>
+<h2 id="licence">Licence<a class="anchor" aria-label="anchor" href="#licence"></a>
 </h2>
-<p>Found a bug or have a feature request? Open an issue at <a href="https://github.com/charlescoverdale/inflationkit/issues" class="external-link uri">https://github.com/charlescoverdale/inflationkit/issues</a>.</p>
+<p>MIT. The examples contain public sector information from the Office for National Statistics, licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" class="external-link">Open Government Licence v3.0</a>.</p>
+<p>Please report problems at <a href="https://github.com/charlescoverdale/inflationkit/issues" class="external-link">GitHub Issues</a>.</p>
+</div>
+<div class="section level2">
+<h2 id="keywords">Keywords<a class="anchor" aria-label="anchor" href="#keywords"></a>
+</h2>
+<p>inflation, consumer prices, CPI, core inflation, trimmed mean, weighted median, inflation decomposition, diffusion index, inflation persistence, Phillips curve, breakeven inflation, trend inflation, forecast evaluation, monetary policy</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

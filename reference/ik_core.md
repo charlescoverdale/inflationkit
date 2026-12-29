@@ -119,12 +119,16 @@ median. This is the limit of the trimmed mean as the trim approaches 50%
 
 Bryan, M. F. and Cecchetti, S. G. (1993). "The Consumer Price Index as a
 Measure of Inflation." NBER Working Paper No. 4505.
+[doi:10.3386/w4505](https://doi.org/10.3386/w4505)
 
 Bryan, M. F. and Cecchetti, S. G. (1994). "Measuring Core Inflation." In
-Monetary Policy, University of Chicago Press.
+N. G. Mankiw (ed.), Monetary Policy, University of Chicago Press,
+195-219.
+<https://www.nber.org/books-and-chapters/monetary-policy/measuring-core-inflation>
 
 Bryan, M. F., Cecchetti, S. G. and Wiggins, R. L. (1997). "Efficient
 Inflation Estimation." NBER Working Paper No. 6183.
+[doi:10.3386/w6183](https://doi.org/10.3386/w6183)
 
 ## Examples
 
