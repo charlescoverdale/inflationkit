@@ -85,7 +85,9 @@ found an effect this often:\tabular{rrrrr}{
 }
 
 
-The more persistent the two series, the higher the rates. If the errors are
+The more persistent the two series, the higher the rates. With coefficients of
+0.95 and 0.97, and 80 quarters, they were about 13\% with four lags. With
+\code{lags = 0} they were 24\% for \code{"HAC"} and over 60\% for the other two. If the errors are
 larger when slack is far from normal, ordinary standard errors go wrong with
 lags too (over 20\% in the same simulations), and \code{"HC1"} or \code{"HAC"} is
 better. Treat a p-value just below 0.05 as weak evidence.
