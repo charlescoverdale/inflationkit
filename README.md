@@ -65,10 +65,10 @@ ik_core(uk, method = "trimmed_mean", trim = 0.08)
 In R these tools are scattered:
 
 - [Inflation](https://CRAN.R-project.org/package=Inflation) (last
-  updated in 2017) computes four core measures, one of which, the triple
-  filter, is not here
+  updated in 2017) computes four core measures, two of which, double
+  weighting and the triple filter, are not here
 - [hicp](https://CRAN.R-project.org/package=hicp) downloads and combines
-  the euro area’s price indices, and
+  Eurostat’s price indices, and
   [piar](https://CRAN.R-project.org/package=piar) builds a price index
   from individual prices. Both compute contributions. Use them if you
   are making an index, and `inflationkit` once you have one
@@ -157,9 +157,9 @@ plot(drivers, main = "What moved UK consumer prices each month",
 <img src="man/figures/README-uk-decompose-1.png" alt="Stacked bars of the contribution of each of the 12 divisions to monthly UK inflation, December 2024 to November 2026. The largest total is in April 2025. Prices fell in January of both years."  />
 
 Transport and housing did the most, with 0.9 and 0.7 points, but prices
-rose in all 12 divisions. A headline built from 12 rounded indices is
-not quite the official one: here it is within 0.14 points of the
-published rate over any 12 months.
+rose in all 12 divisions. A headline built from 12 rounded indices, with
+the same weights all year, is not quite the official one: here it is
+within 0.14 points of the published rate over any 12 months.
 
 ### 2. How noisy is headline inflation?
 
@@ -370,7 +370,7 @@ The help page of each function lists the sources for its own method.
 | [inflateR](https://github.com/charlescoverdale/inflateR) | Turns past amounts of money into today’s prices |
 | [fred](https://github.com/charlescoverdale/fred) | US consumer prices, such as `CPIUFDSL` (food), `CPIHOSSL` (housing) and `CPITRNSL` (transport) |
 | [readecb](https://github.com/charlescoverdale/readecb) | Euro area consumer prices |
-| [readoecd](https://github.com/charlescoverdale/readoecd) | Consumer prices for OECD members and others |
+| [readoecd](https://github.com/charlescoverdale/readoecd) | Inflation in the 38 OECD members |
 | [nowcast](https://github.com/charlescoverdale/nowcast) | Estimates of the current quarter before the official figures |
 | [mpshock](https://github.com/charlescoverdale/mpshock) | Monetary policy surprises for the US, UK and Australia |
 | [WDI](https://CRAN.R-project.org/package=WDI) | World Bank data, including consumer prices for most countries |

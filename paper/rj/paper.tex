@@ -106,8 +106,10 @@ A check on real data is to rebuild a published rate from its parts. With
 the twelve divisions and each year's weights, the monthly change from
 \code{ik\_decompose()} is never more than 0.11 percentage points from
 the published one between 2015 and 2026, and the 12-month rate is within
-0.13 points. The indices are published to one decimal place, so an exact
-match is not to be expected.
+0.13 points. An exact match is not to be expected: the indices are
+published to one decimal place, and in the official index the weight of
+what has become dearer grows during the year, while here it stays the
+same.
 
 Figure \ref{fig:decompose} adds up each division's contributions over 12
 months. When the published rate peaked at 11.1 per cent in October 2022,
@@ -178,8 +180,8 @@ rarely and prices that change often, in the spirit of
 
 \code{ik\_persistence()} fits an autoregression, choosing the number of
 lags by the Bayesian or Akaike criterion, and reports the sum of the
-coefficients, the largest root or the half-life. The sum and the largest
-root are among the measures in \citet{pivetta2007persistence}.
+coefficients, the largest root or the half-life. All three are among the
+measures that \citet{marques2004inflation} reviews.
 
 The half-life is the time after which the effect of a shock stays below
 half its original size, read from the response of the fitted model. For
@@ -258,8 +260,7 @@ will also change as new months arrive.
 
 \code{ik\_breakeven()} subtracts a real bond yield from a nominal one of
 the same maturity. The result includes risk and liquidity premiums as
-well as expected inflation. If the user supplies an estimate of the term
-premium, it is taken off.
+well as expected inflation.
 
 \subsection{Testing forecasts}\label{testing-forecasts}
 

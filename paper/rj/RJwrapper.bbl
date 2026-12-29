@@ -68,6 +68,12 @@ J.~G. MacKinnon and H.~White.
 \newblock \emph{Journal of Econometrics}, 29\penalty0 (3):\penalty0 305--325, 1985.
 \newblock \doi{10.1016/0304-4076(85)90158-7}.
 
+\bibitem[Marques(2004)]{marques2004inflation}
+C.~R. Marques.
+\newblock Inflation persistence: Facts or artefacts?
+\newblock Working Paper 371, European Central Bank, 2004.
+\newblock URL \url{https://www.ecb.europa.eu/pub/pdf/scpwps/ecbwp371.pdf}.
+
 \bibitem[Mavroeidis et~al.(2014)Mavroeidis, Plagborg-M{\o}ller, and Stock]{mavroeidis2014empirical}
 S.~Mavroeidis, M.~Plagborg-M{\o}ller, and J.~H. Stock.
 \newblock Empirical evidence on inflation expectations in the {N}ew {K}eynesian {P}hillips curve.
@@ -96,12 +102,6 @@ A.~W. Phillips.
 \newblock The relation between unemployment and the rate of change of money wage rates in the {U}nited {K}ingdom, 1861-1957.
 \newblock \emph{Economica}, 25\penalty0 (100):\penalty0 283--299, 1958.
 \newblock \doi{10.1111/j.1468-0335.1958.tb00003.x}.
-
-\bibitem[Pivetta and Reis(2007)]{pivetta2007persistence}
-F.~Pivetta and R.~Reis.
-\newblock The persistence of inflation in the {U}nited {S}tates.
-\newblock \emph{Journal of Economic Dynamics and Control}, 31\penalty0 (4):\penalty0 1326--1358, 2007.
-\newblock \doi{10.1016/j.jedc.2006.05.001}.
 
 \bibitem[Ravn and Uhlig(2002)]{ravn2002adjusting}
 M.~O. Ravn and H.~Uhlig.

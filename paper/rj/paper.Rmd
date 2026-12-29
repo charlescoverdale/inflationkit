@@ -93,8 +93,9 @@ A check on real data is to rebuild a published rate from its parts. With the
 twelve divisions and each year's weights, the monthly change from
 \code{ik\_decompose()} is never more than `r limit(N$gap_month)` percentage
 points from the published one between 2015 and 2026, and the 12-month rate is
-within `r limit(N$gap_year)` points. The indices are published to one decimal
-place, so an exact match is not to be expected.
+within `r limit(N$gap_year)` points. An exact match is not to be expected: the
+indices are published to one decimal place, and in the official index the weight
+of what has become dearer grows during the year, while here it stays the same.
 
 Figure \ref{fig:decompose} adds up each division's contributions over 12
 months. When the published rate peaked at `r f1(N$peak_published)` per cent in
@@ -165,8 +166,8 @@ frequencies measured by @bils2004some. The user supplies the classification.
 
 \code{ik\_persistence()} fits an autoregression, choosing the number of lags by
 the Bayesian or Akaike criterion, and reports the sum of the
-coefficients, the largest root or the half-life. The sum and the largest root
-are among the measures in @pivetta2007persistence.
+coefficients, the largest root or the half-life. All three are among the
+measures that @marques2004inflation reviews.
 
 The half-life is the time after which the effect of a shock stays below half
 its original size, read from the response of the fitted model. For one lag it
@@ -243,8 +244,7 @@ filter's latest values will also change as new months arrive.
 
 \code{ik\_breakeven()} subtracts a real bond yield from a nominal one of the
 same maturity. The result includes risk and liquidity premiums as well as
-expected inflation. If the user supplies an estimate of the term premium, it is
-taken off.
+expected inflation.
 
 ## Testing forecasts
 

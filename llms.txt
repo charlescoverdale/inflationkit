@@ -20,9 +20,6 @@ Version: 0.1.1.9000. License: MIT.
 - [`ik_sticky_flexible()`](https://charlescoverdale.github.io/inflationkit/reference/ik_sticky_flexible.html): Decompose inflation into sticky and flexible components
 - [`ik_trend()`](https://charlescoverdale.github.io/inflationkit/reference/ik_trend.html): Estimate trend inflation
 
-## Guides
-
-
 ## Documentation
 
 - [Full reference](https://charlescoverdale.github.io/inflationkit/reference/)
