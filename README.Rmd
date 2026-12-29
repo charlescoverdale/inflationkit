@@ -126,8 +126,15 @@ built <- ik_decompose(uk)$headline
 gap <- built$headline_inflation - monthly[as.character(built$date)]
 over_year <- function(v) vapply(12:length(v), function(k) prod(1 + v[(k - 11):k]) - 1, 1)
 gap_year <- over_year(built$headline_inflation) - over_year(monthly[as.character(built$date)])
+
+# Adding up twelve months, as shown below, against the published rate
+added <- 100 * vapply(12:nrow(built), function(k) sum(built$headline_inflation[(k - 11):k]), 1)
+rate <- published$value[match(built$date[-(1:11)], published$date)]
+worst <- which.max(abs(added - rate))
 stopifnot(nrow(uk) == 12 * 119, length(gap) == 119, !anyNA(gap),
   max(abs(gap)) < 0.0011, max(abs(gap_year)) < 0.0014,
+  length(rate) == 108, !anyNA(rate), added[worst] < rate[worst], rate[worst] == max(rate),
+  built$date[-(1:11)][worst] == as.Date("2022-10-01"), abs(tail(added - rate, 1)) < 0.1,
   all(abs(tapply(uk$weight, uk$date, sum) - 1) < 1e-6))
 
 # The trimmed mean written out above is the same as the package's
@@ -164,7 +171,9 @@ stopifnot(shown$date[which.max(shown$headline_inflation)] == as.Date("2025-04-01
           all(shown$headline_inflation[format(shown$date, "%m") == "01"] < 0))
 ```
 
-Transport and housing did the most, with `r f1(part[1])` and `r f1(part[2])` points, but prices rose in all 12 divisions. A headline built from 12 rounded indices, with the same weights all year, is not quite the official one: here it is within `r f2(ceiling(max(abs(gap_year)) * 1e4) / 100)` points of the published rate over any 12 months.
+Transport and housing did the most, with `r f1(part[1])` and `r f1(part[2])` points, but prices rose in all 12 divisions.
+
+Adding up is a shortcut. It leaves out compounding, which matters when inflation is high: for October 2022 it gives `r f1(added[worst])` per cent, and the published rate was `r f1(rate[worst])`. That is the largest difference in these data, `r f2(abs(added - rate)[worst])` points. If the monthly totals are compounded instead, the largest is `r f2(ceiling(max(abs(gap_year)) * 1e4) / 100)`. The help page `?ik_decompose` shows how to compound the contribution of each division.
 
 ### 2. How noisy is headline inflation?
 

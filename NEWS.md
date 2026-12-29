@@ -5,6 +5,26 @@
 These came from an audit of every exported function against independent
 calculations.
 
+* `ik_phillips(robust_se = "HAC")` uses the equal-weighted cosine estimator of
+  Lazarus, Lewis, Stock and Watson (2018), as `ik_forecast_eval()` does for
+  longer horizons. It used Newey-West with a short lag, which found effects
+  that were not there more often than ordinary standard errors did: in 19% of
+  samples of 40 quarters with the default four lags, at a nominal 5%, and 26%
+  with none. The rates are now 10% and 13%. **Results change** for everyone
+  who uses this option: with the built-in data the p-value of the slope was
+  0.029 and is now 0.079. The help gives the rates for each kind of standard
+  error, and says when to use which. The result has a new element, `df`, the
+  degrees of freedom behind the p-values.
+
+* `?ik_decompose` shows how to get contributions over a year. Adding up twelve
+  monthly contributions, as the README and the paper did, falls short when
+  inflation is high: UK housing in October 2022 came to 3.4 points, and the
+  Office for National Statistics says 3.7. The paper and slides are corrected.
+
+* `print()` for `ik_compare()` gives the standard deviation in percentage
+  points, like the mean: 0.38 pp, not 0.00377. The contributions chart uses
+  colours that can be told apart when there are more than eight items.
+
 * `ik_persistence(method = "half_life")` reads the half-life from the impulse
   response, as in Marques (2004). It used the largest root alone, which is
   right only for an AR(1). **Results change** when the order is above 1: AR
@@ -120,7 +140,9 @@ calculations.
   weights that are all zero in a period, missing dates or items, and items that
   appear twice in a period. They warn about missing price changes, about text
   dates such as "Jan 2015" that sort alphabetically, and about price changes
-  above 100%, which are probably in per cent.
+  that are probably in per cent: above 100% for one item, or above 10% on
+  average. UK prices for May 2026, entered in per cent, gave inflation of 19.1%
+  in a month without a word. It was 0.19%.
 
 * Arguments that a method does not use now give a warning: `exclude` without
   `method = "exclusion"` returned a trimmed mean of everything, food included.
@@ -152,10 +174,6 @@ calculations.
 
 * `ik_persistence()` says that its estimates are biased downwards in short
   samples and that the correction of Andrews and Chen (1994) is not applied.
-
-* `robust_se = "HAC"` in `ik_phillips()` is described as Newey and West (1987)
-  with a fixed lag. It was credited to their 1994 method, which chooses the lag
-  from the data. The numbers are the same.
 
 * `ik_diffusion()` says that its default index is a share of the basket by
   weight, not of the number of items. The monthly value of 14400 in
