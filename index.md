@@ -147,9 +147,15 @@ is in April 2025. Prices fell in January of both
 years.](reference/figures/README-uk-decompose-1.png)
 
 Transport and housing did the most, with 0.9 and 0.7 points, but prices
-rose in all 12 divisions. A headline built from 12 rounded indices, with
-the same weights all year, is not quite the official one: here it is
-within 0.14 points of the published rate over any 12 months.
+rose in all 12 divisions.
+
+Adding up is a shortcut. It leaves out compounding, which matters when
+inflation is high: for October 2022 it gives 10.5 per cent, and the
+published rate was 11.1. That is the largest difference in these data,
+0.60 points. If the monthly totals are compounded instead, the largest
+is 0.14. The help page
+[`?ik_decompose`](https://charlescoverdale.github.io/inflationkit/reference/ik_decompose.md)
+shows how to compound the contribution of each division.
 
 ### 2. How noisy is headline inflation?
 
@@ -176,9 +182,9 @@ compared
 #> 
 #> -- Summary Statistics --
 #> 
-#> * Trimmed mean: mean = 0.29%, SD = 0.00377
-#> * Weighted median: mean = 0.26%, SD = 0.003
-#> * Without food and housing: mean = 0.27%, SD = 0.00438
+#> * Trimmed mean: mean = 0.29%, SD = 0.38 pp
+#> * Weighted median: mean = 0.26%, SD = 0.3 pp
+#> * Without food and housing: mean = 0.27%, SD = 0.44 pp
 #> * Headline: mean = 0.3%
 
 plot(compared, xlim = as.Date(c("2021-01-01", "2026-11-01")),
@@ -243,7 +249,7 @@ curve
 #> 
 #> -- Phillips Curve Estimation ---------------------------------------------------
 #> * Type: Traditional
-#> * Slope estimate: -0.0232 (p = 0.5776)
+#> * Slope estimate: -0.0232 (p = 0.58)
 #> * R-squared: 0.9278
 #> * Observations: 115
 

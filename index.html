@@ -160,7 +160,8 @@
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">drivers</span>, main <span class="op">=</span> <span class="st">"What moved UK consumer prices each month"</span>,</span>
 <span>     ylab <span class="op">=</span> <span class="st">"Contribution (1 = 100%)"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-uk-decompose-1.png" alt="Stacked bars of the contribution of each of the 12 divisions to monthly UK inflation, December 2024 to November 2026. The largest total is in April 2025. Prices fell in January of both years."></p>
-<p>Transport and housing did the most, with 0.9 and 0.7 points, but prices rose in all 12 divisions. A headline built from 12 rounded indices, with the same weights all year, is not quite the official one: here it is within 0.14 points of the published rate over any 12 months.</p>
+<p>Transport and housing did the most, with 0.9 and 0.7 points, but prices rose in all 12 divisions.</p>
+<p>Adding up is a shortcut. It leaves out compounding, which matters when inflation is high: for October 2022 it gives 10.5 per cent, and the published rate was 11.1. That is the largest difference in these data, 0.60 points. If the monthly totals are compounded instead, the largest is 0.14. The help page <code><a href="reference/ik_decompose.html">?ik_decompose</a></code> shows how to compound the contribution of each division.</p>
 </div>
 <div class="section level3">
 <h3 id="id_2-how-noisy-is-headline-inflation">2. How noisy is headline inflation?<a class="anchor" aria-label="anchor" href="#id_2-how-noisy-is-headline-inflation"></a>
@@ -184,9 +185,9 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- Summary Statistics --</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; * Trimmed mean: mean = 0.29%, SD = 0.00377</span></span>
-<span><span class="co">#&gt; * Weighted median: mean = 0.26%, SD = 0.003</span></span>
-<span><span class="co">#&gt; * Without food and housing: mean = 0.27%, SD = 0.00438</span></span>
+<span><span class="co">#&gt; * Trimmed mean: mean = 0.29%, SD = 0.38 pp</span></span>
+<span><span class="co">#&gt; * Weighted median: mean = 0.26%, SD = 0.3 pp</span></span>
+<span><span class="co">#&gt; * Without food and housing: mean = 0.27%, SD = 0.44 pp</span></span>
 <span><span class="co">#&gt; * Headline: mean = 0.3%</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">compared</span>, xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2021-01-01"</span>, <span class="st">"2026-11-01"</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -228,7 +229,7 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- Phillips Curve Estimation ---------------------------------------------------</span></span>
 <span><span class="co">#&gt; * Type: Traditional</span></span>
-<span><span class="co">#&gt; * Slope estimate: -0.0232 (p = 0.5776)</span></span>
+<span><span class="co">#&gt; * Slope estimate: -0.0232 (p = 0.58)</span></span>
 <span><span class="co">#&gt; * R-squared: 0.9278</span></span>
 <span><span class="co">#&gt; * Observations: 115</span></span>
 <span></span>

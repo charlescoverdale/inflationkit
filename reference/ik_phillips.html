@@ -87,12 +87,12 @@ same length as <code>inflation</code>.</p></dd>
 <dt id="arg-robust-se">robust_se<a class="anchor" aria-label="anchor" href="#arg-robust-se"></a></dt>
 <dd><p>Logical or character. If <code>FALSE</code>, use OLS standard errors.
 If <code>TRUE</code> or <code>"HC1"</code>, compute HC1 heteroskedasticity-robust standard
-errors (MacKinnon and White, 1985). If <code>"HAC"</code>, compute heteroskedasticity
-and autocorrelation consistent standard errors with Bartlett weights (Newey
-and West, 1987) and the fixed lag <code>floor(4 * (n / 100)^(2 / 9))</code>. The lag
-depends on the sample size only: use <code>sandwich::NeweyWest()</code> for one chosen
-from the data. Upper or lower case; any other value is an error. Default
-<code>FALSE</code>.</p></dd>
+errors (MacKinnon and White, 1985). If <code>"HAC"</code>, compute standard errors
+that also allow for correlation over time, with the equal-weighted cosine
+estimator of Lazarus, Lewis, Stock and Watson (2018): <code>floor(0.4 * n^(2/3))</code> cosine terms (at least 2), and p-values from the <em>t</em>
+distribution with that many degrees of freedom. They are multiplied by
+<code>sqrt(n / (n - k))</code>, as in HC1, for the <code>k</code> coefficients. Upper or lower
+case; any other value is an error. Default <code>FALSE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -105,6 +105,11 @@ from the data. Upper or lower case; any other value is an error. Default
 
 <dt>p_values</dt>
 <dd><p>Named numeric vector of p-values.</p></dd>
+
+<dt>df</dt>
+<dd><p>Numeric. Degrees of freedom of the <em>t</em> distribution behind the
+p-values. A 95% interval is the estimate plus or minus
+<code>qt(0.975, df)</code> standard errors.</p></dd>
 
 <dt>r_squared</dt>
 <dd><p>Numeric. R-squared of the regression.</p></dd>
@@ -129,10 +134,22 @@ from the data. Upper or lower case; any other value is an error. Default
 <code>"expectations_augmented"</code> and <code>"hybrid"</code> add expectations. With the same
 number of lags those two are therefore the same regression. For the
 expectations-augmented curve of Friedman (1968) and Phelps (1967), which has
-no lagged inflation, set <code>lags = 0</code>. Its residuals are usually
-autocorrelated, which makes ordinary standard errors too small:
-<code>robust_se = "HAC"</code> reduces that but does not remove it. A hybrid curve needs
-at least one lag.</p>
+no lagged inflation, set <code>lags = 0</code>. A hybrid curve needs at least one lag.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="which-standard-errors">Which standard errors<a class="anchor" aria-label="anchor" href="#which-standard-errors"></a></h2>
+
+
+<p>With lags of inflation in the equation, little correlation is left in the
+residuals and ordinary standard errors usually do well. With <code>lags = 0</code> the residuals
+are usually correlated, ordinary standard errors are far too small, and
+<code>"HAC"</code> is the better choice. None is exact in a short sample. In simulations
+where slack has no effect and both series are persistent (autoregressive
+coefficients of 0.7 for inflation and 0.9 for slack), a test at a nominal 5%
+found an effect this often:</p><table class="table table"><tr><td>Quarters</td><td>Lags</td><td>Ordinary</td><td><code>"HC1"</code></td><td><code>"HAC"</code></td></tr><tr><td>40</td><td>4</td><td>9%</td><td>11%</td><td>10%</td></tr><tr><td>80</td><td>4</td><td>7%</td><td>9%</td><td>8%</td></tr><tr><td>240</td><td>4</td><td>5%</td><td>6%</td><td>6%</td></tr><tr><td>40</td><td>0</td><td>30%</td><td>34%</td><td>13%</td></tr><tr><td>80</td><td>0</td><td>33%</td><td>35%</td><td>11%</td></tr><tr><td>240</td><td>0</td><td>35%</td><td>36%</td><td>9%</td></tr></table><p>The more persistent the two series, the higher the rates. If the errors are
+larger when slack is far from normal, ordinary standard errors go wrong with
+lags too (over 20% in the same simulations), and <code>"HC1"</code> or <code>"HAC"</code> is
+better. Treat a p-value just below 0.05 as weak evidence.</p>
 <p>The line drawn by <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> has the reported slope, with the other terms held
 at their means.</p>
 <p>The first <code>lags</code> observations only supply lags, so the sample must have at
@@ -143,13 +160,13 @@ Estimates near that limit mean very little.</p>
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Friedman, M. (1968). "The Role of Monetary Policy." American Economic
 Review, 58(1), 1-17.</p>
+<p>Lazarus, E., Lewis, D. J., Stock, J. H. and Watson, M. W. (2018). "HAR
+Inference: Recommendations for Practice." Journal of Business and Economic
+Statistics, 36(4), 541-559. <a href="https://doi.org/10.1080/07350015.2018.1506926" class="external-link">doi:10.1080/07350015.2018.1506926</a></p>
 <p>MacKinnon, J. G. and White, H. (1985). "Some Heteroskedasticity-Consistent
 Covariance Matrix Estimators with Improved Finite Sample Properties."
 Journal of Econometrics, 29(3), 305-325.
 <a href="https://doi.org/10.1016/0304-4076%2885%2990158-7" class="external-link">doi:10.1016/0304-4076(85)90158-7</a></p>
-<p>Newey, W. K. and West, K. D. (1987). "A Simple, Positive Semi-Definite,
-Heteroskedasticity and Autocorrelation Consistent Covariance Matrix."
-Econometrica, 55(3), 703-708. <a href="https://doi.org/10.2307/1913610" class="external-link">doi:10.2307/1913610</a></p>
 <p>Phelps, E. S. (1967). "Phillips Curves, Expectations of Inflation and
 Optimal Unemployment over Time." Economica, 34(135), 254-281.
 <a href="https://doi.org/10.2307/2552025" class="external-link">doi:10.2307/2552025</a></p>
