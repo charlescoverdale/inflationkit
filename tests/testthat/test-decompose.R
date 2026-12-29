@@ -173,3 +173,37 @@ test_that("ik_decompose() warns that it rescales a partial basket", {
   expect_warning(ik_core(d), "Weights do not sum to 1 for date 2026-01-01")
   expect_no_warning(ik_decompose(ik_sample_data("components")))
 })
+
+test_that("contributions over a year add up as the help says", {
+  # Three prices over 12 months, and a basket of fixed quantities
+  price <- cbind(a = 100 * 1.02^(0:12), b = 100 * 0.995^(0:12),
+                 c = 100 + 3 * sin(0:12))
+  quantity <- c(0.5, 0.3, 0.2)
+  value <- t(t(price) * quantity)
+  d <- data.frame(
+    date = rep(1:12, 3), item = rep(colnames(price), each = 12),
+    # Weights carried forward with prices, and rescaled
+    weight = as.vector((value / rowSums(value))[-13, ]),
+    price_change = as.vector(price[-1, ] / price[-13, ] - 1)
+  )
+  x <- ik_decompose(d)
+  last <- x$headline
+  last$level <- cumprod(1 + last$headline_inflation) /
+    (1 + last$headline_inflation)
+  year <- merge(x$contributions, last)
+  points <- tapply(year$contribution * year$level, year$item, sum)
+  expect_equal(sum(points), sum(value[13, ]) / sum(value[1, ]) - 1)
+  expect_equal(as.numeric(points),
+               unname((value[13, ] - value[1, ]) / sum(value[1, ])))
+  # Adding up twelve months falls short
+  added <- tapply(x$contributions$contribution, x$contributions$item, sum)
+  expect_lt(sum(added), sum(points) - 0.004)
+})
+
+test_that("twelve items get colours that can be told apart", {
+  d <- one_month(rep(1 / 12, 12), rep(0.01, 12))
+  col <- record_calls("ik_decomposition", "barplot", ik_decompose(d))[[1]]$col
+  lab <- grDevices::convertColor(t(grDevices::col2rgb(col)) / 255, "sRGB", "Lab")
+  expect_length(col, 12)
+  expect_gt(min(dist(lab)), 20)
+})

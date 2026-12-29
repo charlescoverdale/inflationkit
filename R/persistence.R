@@ -13,7 +13,7 @@
 #'
 #' The coefficients are ordinary least squares, which is biased downwards in
 #' short samples: with 80 observations and a true AR(1) coefficient of 0.90 the
-#' average estimate is about 0.84. Andrews and Chen (1994) give an approximately
+#' average estimate is about 0.85. Andrews and Chen (1994) give an approximately
 #' median-unbiased estimator, which this function does not use.
 #'
 #' @param x Numeric vector. An inflation time series.

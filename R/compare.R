@@ -85,7 +85,7 @@ print.ik_comparison <- function(x, ...) {
     mean_val <- mean(m$core$core_inflation, na.rm = TRUE)
     sd_val <- sd(m$core$core_inflation, na.rm = TRUE)
     cli_bullets(c(
-      "*" = "{x$labels[i]}: mean = {fmt_pct(mean_val)}, SD = {round(sd_val, 5)}"
+      "*" = "{x$labels[i]}: mean = {fmt_pct(mean_val)}, SD = {fmt_pp(sd_val)}"
     ))
   }
 

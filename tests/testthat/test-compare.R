@@ -100,3 +100,11 @@ test_that("plot.ik_comparison returns invisibly", {
   result <- plot(comp)
   expect_identical(result, comp)
 })
+
+test_that("print.ik_comparison gives the spread in points, like the mean", {
+  data <- ik_sample_data("components")
+  tm <- ik_core(data, method = "trimmed_mean")
+  out <- cli::cli_fmt(print(ik_compare(tm)))
+  want <- sprintf("SD = %s pp", round(100 * sd(tm$core$core_inflation), 2))
+  expect_true(any(grepl(want, out, fixed = TRUE)))
+})
