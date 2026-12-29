@@ -13,38 +13,36 @@ downloads](https://cranlogs.r-pkg.org/badges/inflationkit)](https://CRAN.R-proje
 Downloads](https://cranlogs.r-pkg.org/badges/grand-total/inflationkit)](https://CRAN.R-project.org/package=inflationkit)
 [![R-CMD-check](https://github.com/charlescoverdale/inflationkit/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/inflationkit/actions/workflows/R-CMD-check.yaml)
 [![Lifecycle:
-stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
+experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![License:
 MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-An R package for inflation analysis. Decompose headline inflation into
-component contributions, compute core measures (trimmed mean, weighted
-median, exclusion-based), estimate how persistent inflation is, fit
-Phillips curves, and extract the underlying trend from noisy price data.
+**This package is experimental.** The methods are published ones, but
+some details are the package’s own, such as where high persistence
+starts.
 
-## Why inflationkit?
+Analyse inflation in R: what is driving it, core inflation, how
+persistent it is, its underlying trend, and how good forecasts of it
+were.
 
-UK consumer prices rose by 3.6 per cent in the year to November 2026.
-The Bank of England’s target is 2 per cent. Is that a problem that will
-last, or a few prices that will settle down by themselves?
+## What the package does
 
-The headline cannot tell you, because it is noisy. Food and energy
-prices swing from month to month, which makes it hard to see whether
-inflation is rising or reacting to a temporary shock. Economists look
-through that noise with a standard set of questions:
+Inflation figures move a lot from month to month, because the prices of
+food and energy do. Economists use a few standard methods to look past
+that. `inflationkit` has functions for these:
 
-- **What is driving it?** Split the headline into what each part of the
-  basket adds
-- **Is it broad, or a few items?** “Core” measures leave out the extreme
-  price changes, or the items that swing the most
-- **Will it last?** Persistence measures how long a shock takes to fade
-- **Is the economy running too hot?** A Phillips curve compares
-  inflation with unemployment
+- Contributions: how much each group of goods and services added to the
+  total
+- Core inflation: the trimmed mean, the weighted median, and measures
+  that leave out chosen items
+- Persistence: how long a change in inflation takes to fade
+- Trend: the underlying rate, estimated from the noisy one
+- Phillips curve: the relationship between inflation and unemployment
+- Forecast tests: which of two forecasts was more accurate
 
-Each has its own literature, its own formulas and its own ways to go
-wrong. `inflationkit` puts them in one place, for price data from any
-country.
+You supply the price data, which can be from any country. The package
+doesn’t download anything.
 
 ## How is this different from what already exists?
 
@@ -150,11 +148,13 @@ sort(round(100 * tapply(year$contribution, year$item, sum), 2), decreasing = TRU
 #>                 Health        Household goods               Clothing 
 #>                   0.10                   0.07                   0.05
 
-plot(drivers, main = "What moved UK consumer prices each month",
-     ylab = "Contribution (1 = 100%)")
+# plot(drivers) draws a quick version of this chart
 ```
 
-<img src="man/figures/README-uk-decompose-1.png" alt="Stacked bars of the contribution of each of the 12 divisions to monthly UK inflation, December 2024 to November 2026. The largest total is in April 2025. Prices fell in January of both years."  />
+<img src="man/figures/README-uk-decompose-1.png" alt="Bar chart of how much each of the 12 divisions added to UK consumer price inflation over the year to November 2026. Transport added the most, then housing and fuels. Clothing added the least."  />
+
+<sub>The code for the charts on this page is in
+[README.Rmd](https://github.com/charlescoverdale/inflationkit/blob/main/README.Rmd).</sub>
 
 Transport and housing did the most, with 0.9 and 0.7 points, but prices
 rose in all 12 divisions.
@@ -195,11 +195,10 @@ compared
 #> * Without food and housing: mean = 0.27%, SD = 0.44 pp
 #> * Headline: mean = 0.3%
 
-plot(compared, xlim = as.Date(c("2021-01-01", "2026-11-01")),
-     ylab = "Change in one month (0.01 = 1%)")
+# plot(compared) draws a quick version of this chart
 ```
 
-<img src="man/figures/README-core-1.png" alt="Monthly UK inflation from 2021 to 2026 and three core measures. The headline jumps in April and October 2022, when the weighted median rises much less."  />
+<img src="man/figures/README-core-1.png" alt="Line chart of the monthly change in UK consumer prices from 2021 to 2026, for all items and for the weighted median. All items jump in April and October 2022, when the weighted median rises much less."  />
 
 Over the last 12 months the trimmed mean rose by 3.1 per cent and the
 weighted median by 3.0. So a few large increases explain part of the 3.6
@@ -255,10 +254,10 @@ curve
 #> * R-squared: 0.9278
 #> * Observations: 115
 
-plot(curve, xlab = "Unemployment (%)", ylab = "Inflation (%)")
+# plot(curve) draws a quick version of this chart
 ```
 
-<img src="man/figures/README-phillips-1.png" alt="Scatter of UK quarterly inflation against unemployment since 1997. The highest inflation, in 2022 and 2023, came with low unemployment, but the estimated line is almost flat."  />
+<img src="man/figures/README-phillips-1.png" alt="Scatter chart of UK inflation against unemployment for each quarter since 1997. The highest inflation, in 2022 and 2023, came with low unemployment. The other quarters show no clear pattern."  />
 
 Not one you could use. Once past inflation is allowed for, the slope for
 the UK since 1997 is close to zero and could be chance (p = 0.58). The

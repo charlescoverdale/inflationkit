@@ -10,6 +10,9 @@ output:
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height = 4.8,
   fig.path = "man/figures/README-", dpi = 130)
+# The style of the charts. Their code is in the chunks with echo = FALSE
+source(".github/chart-style.R")
+knitr::opts_chunk$set(dev = "ragg_png", dpi = 200, fig.width = 8, fig.height = 4.6)
 options(cli.num_colors = 1L, cli.unicode = FALSE, width = 80)
 library(inflationkit)
 library(ons)
@@ -27,28 +30,25 @@ stopifnot(max(published$date) == last_month)
 # inflationkit
 
 <!-- badges: start -->
-[![CRAN status](https://www.r-pkg.org/badges/version/inflationkit)](https://CRAN.R-project.org/package=inflationkit)
-[![CRAN downloads](https://cranlogs.r-pkg.org/badges/inflationkit)](https://CRAN.R-project.org/package=inflationkit)
-[![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/inflationkit)](https://CRAN.R-project.org/package=inflationkit)
-[![R-CMD-check](https://github.com/charlescoverdale/inflationkit/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/inflationkit/actions/workflows/R-CMD-check.yaml)
-[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![CRAN status](https://www.r-pkg.org/badges/version/inflationkit)](https://CRAN.R-project.org/package=inflationkit) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/inflationkit)](https://CRAN.R-project.org/package=inflationkit) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/inflationkit)](https://CRAN.R-project.org/package=inflationkit) [![R-CMD-check](https://github.com/charlescoverdale/inflationkit/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/inflationkit/actions/workflows/R-CMD-check.yaml) [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-An R package for inflation analysis. Decompose headline inflation into component contributions, compute core measures (trimmed mean, weighted median, exclusion-based), estimate how persistent inflation is, fit Phillips curves, and extract the underlying trend from noisy price data.
+**This package is experimental.** The methods are published ones, but some details are the package's own, such as where high persistence starts.
 
-## Why inflationkit?
+Analyse inflation in R: what is driving it, core inflation, how persistent it is, its underlying trend, and how good forecasts of it were.
 
-UK consumer prices rose by `r f1(now)` per cent in the year to November 2026. The Bank of England's target is 2 per cent. Is that a problem that will last, or a few prices that will settle down by themselves?
+## What the package does
 
-The headline cannot tell you, because it is noisy. Food and energy prices swing from month to month, which makes it hard to see whether inflation is rising or reacting to a temporary shock. Economists look through that noise with a standard set of questions:
+Inflation figures move a lot from month to month, because the prices of food and energy do. Economists use a few standard methods to look past that. `inflationkit` has functions for these:
 
-- **What is driving it?** Split the headline into what each part of the basket adds
-- **Is it broad, or a few items?** "Core" measures leave out the extreme price changes, or the items that swing the most
-- **Will it last?** Persistence measures how long a shock takes to fade
-- **Is the economy running too hot?** A Phillips curve compares inflation with unemployment
+- Contributions: how much each group of goods and services added to the total
+- Core inflation: the trimmed mean, the weighted median, and measures that leave out chosen items
+- Persistence: how long a change in inflation takes to fade
+- Trend: the underlying rate, estimated from the noisy one
+- Phillips curve: the relationship between inflation and unemployment
+- Forecast tests: which of two forecasts was more accurate
 
-Each has its own literature, its own formulas and its own ways to go wrong. `inflationkit` puts them in one place, for price data from any country.
+You supply the price data, which can be from any country. The package doesn't download anything.
 
 ## How is this different from what already exists?
 
@@ -152,15 +152,32 @@ stopifnot(all.equal(unname(by_hand),
 
 `ik_decompose()` multiplies each price change by its weight, which gives the points it adds to the headline. Adding up the last 12 months:
 
-```{r uk-decompose, fig.alt = "Stacked bars of the contribution of each of the 12 divisions to monthly UK inflation, December 2024 to November 2026. The largest total is in April 2025. Prices fell in January of both years."}
+```{r}
 drivers <- ik_decompose(uk)
 
 year <- subset(drivers$contributions, date > as.Date("2025-11-01"))
 sort(round(100 * tapply(year$contribution, year$item, sum), 2), decreasing = TRUE)
 
-plot(drivers, main = "What moved UK consumer prices each month",
-     ylab = "Contribution (1 = 100%)")
+# plot(drivers) draws a quick version of this chart
 ```
+
+```{r uk-decompose, echo = FALSE, fig.cap = "", fig.alt = "Bar chart of how much each of the 12 divisions added to UK consumer price inflation over the year to November 2026. Transport added the most, then housing and fuels. Clothing added the least."}
+local({
+  part <- sort(100 * tapply(year$contribution, year$item, sum))
+  bars <- data.frame(item = factor(names(part), names(part)), points = as.numeric(part))
+  ggplot(bars, aes(points, item, fill = as.integer(item) > 10)) +
+    geom_col(width = 0.72) +
+    geom_text(aes(label = sprintf("%.2f", points)), hjust = -0.25, family = face, fontface = "bold", colour = ink, size = 4) +
+    scale_fill_manual(values = c(`FALSE` = "#9db8d2", `TRUE` = blue)) +
+    scale_x_continuous(limits = c(0, max(bars$points) * 1.12), expand = c(0, 0)) +
+    words("Transport and housing did most to push up UK prices",
+          "Contribution to consumer price inflation over the year to November 2026, percentage points",
+          "Office for National Statistics, and calculations with inflationkit") +
+    theme_readme("none") + theme(axis.text.x = element_blank(), axis.text.y = element_text(colour = ink, size = 11.5))
+})
+```
+
+<sub>The code for the charts on this page is in [README.Rmd](https://github.com/charlescoverdale/inflationkit/blob/main/README.Rmd).</sub>
 
 ```{r, include = FALSE}
 part <- sort(100 * tapply(year$contribution, year$item, sum), decreasing = TRUE)
@@ -179,7 +196,7 @@ Adding up is a shortcut. It leaves out compounding, which matters when inflation
 
 Compare three core measures side by side. The trimmed mean and the weighted median let each month's prices decide what to leave out. The exclusion method drops the same items every month.
 
-```{r core, fig.alt = "Monthly UK inflation from 2021 to 2026 and three core measures. The headline jumps in April and October 2022, when the weighted median rises much less."}
+```{r}
 # Cleveland Fed style: 8% off each end
 trimmed <- ik_core(uk, method = "trimmed_mean", trim = 0.08)
 
@@ -193,8 +210,29 @@ compared <- ik_compare(trimmed, median, excluded,
                        labels = c("Trimmed mean", "Weighted median", "Without food and housing"))
 compared
 
-plot(compared, xlim = as.Date(c("2021-01-01", "2026-11-01")),
-     ylab = "Change in one month (0.01 = 1%)")
+# plot(compared) draws a quick version of this chart
+```
+
+```{r core, echo = FALSE, fig.cap = "", fig.alt = "Line chart of the monthly change in UK consumer prices from 2021 to 2026, for all items and for the weighted median. All items jump in April and October 2022, when the weighted median rises much less."}
+local({
+  from <- as.Date("2021-01-01")
+  long <- rbind(data.frame(date = trimmed$headline$date, rate = trimmed$headline$headline, what = "All items"),
+                data.frame(date = median$core$date, rate = median$core$core_inflation, what = "Weighted median"))
+  long <- long[long$date >= from, ]
+  paint <- c("All items" = faint, "Weighted median" = blue)
+  ggplot(long, aes(date, 100 * rate, colour = what, linewidth = what)) +
+    geom_hline(yintercept = 0, colour = ink, linewidth = 0.4) +
+    geom_line() +
+    tag(as.Date("2022-05-20"), 2.35, "All items", "#8793a0") +
+    tag(as.Date("2023-03-15"), -0.8, "Weighted median", blue) +
+    scale_colour_manual(values = paint) + scale_linewidth_manual(values = c("All items" = 0.9, "Weighted median" = 1.3)) +
+    scale_y_continuous(breaks = -1:3, limits = c(-1, 2.8), expand = c(0, 0), labels = function(x) minus(paste0(x, "%"))) +
+    scale_x_date(date_breaks = "1 year", date_labels = "%Y") +
+    words("Core inflation is steadier than the headline rate",
+          "Change in UK consumer prices in one month: all items, and the weighted median",
+          "Office for National Statistics, and calculations with inflationkit") +
+    theme_readme()
+})
 ```
 
 ```{r, include = FALSE}
@@ -242,11 +280,31 @@ prices <- data.frame(date = unique(quarter), inflation = tapply(cpi$value, quart
 both <- merge(prices, jobs, by = "date")   # keeps the quarters that both have
 ```
 
-```{r phillips, fig.alt = "Scatter of UK quarterly inflation against unemployment since 1997. The highest inflation, in 2022 and 2023, came with low unemployment, but the estimated line is almost flat."}
+```{r}
 curve <- ik_phillips(both$inflation, both$value, lags = 4, robust_se = "HAC")
 curve
 
-plot(curve, xlab = "Unemployment (%)", ylab = "Inflation (%)")
+# plot(curve) draws a quick version of this chart
+```
+
+```{r phillips, echo = FALSE, fig.cap = "", fig.alt = "Scatter chart of UK inflation against unemployment for each quarter since 1997. The highest inflation, in 2022 and 2023, came with low unemployment. The other quarters show no clear pattern."}
+local({
+  d <- data.frame(date = both$date, jobless = both$value, rate = both$inflation)
+  d$spike <- format(d$date, "%Y") %in% c("2022", "2023")
+  ggplot(d, aes(jobless, rate, colour = spike)) +
+    geom_hline(yintercept = 0, colour = ink, linewidth = 0.4) +
+    geom_point(size = 2.4, alpha = 0.85) +
+    tag(4.35, 9.6, "2022 and 2023", red) +
+    tag(6.3, 5.6, "All other quarters since 1997", blue) +
+    scale_colour_manual(values = c(`FALSE` = blue, `TRUE` = red)) +
+    scale_y_continuous(breaks = seq(0, 10, 2), limits = c(-0.6, 11.5), expand = c(0, 0), labels = function(x) paste0(x, "%")) +
+    scale_x_continuous(breaks = 4:8, labels = function(x) paste0(x, "%")) +
+    labs(x = "Unemployment rate") +
+    words("Low unemployment has rarely meant high inflation in the UK",
+          "Consumer price inflation (vertical) and unemployment, by quarter, 1997 to 2026",
+          "Office for National Statistics") + labs(x = "Unemployment rate") +
+    theme_readme() + theme(axis.title.x = element_text(margin = margin(t = 6)))
+})
 ```
 
 ```{r, include = FALSE}
