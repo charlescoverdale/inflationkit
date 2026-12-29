@@ -153,9 +153,17 @@ read_components <- function(data, date_col, item_col, change_col, weight_col,
       "i" = what
     ))
   }
-  if (any(abs(df$price_change) > 1, na.rm = TRUE)) {
+  # Twelve UK divisions, 2015 to 2026: the average size of a change was 0.03 or
+  # less over a month and 0.09 or less over a year as a proportion, and never
+  # below 0.13 in per cent
+  size <- abs(df$price_change[!no_price])
+  if (any(size > 1) || (length(size) > 0L && mean(size) > 0.1)) {
     cli_warn(c(
-      "Some prices change by more than 100% in one period.",
+      if (any(size > 1)) {
+        "Some prices change by more than 100% in one period."
+      } else {
+        "Prices change by {round(100 * mean(size))}% on average in one period."
+      },
       "i" = "Price changes are proportions: 0.003 for 0.3%. Divide by 100 if yours are in per cent."
     ))
   }

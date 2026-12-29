@@ -214,11 +214,11 @@ test_that("items with no price are dropped in every core method", {
 
 test_that("weighted median averages the two middle items at an exact tie", {
   for (n in c(4, 6, 10, 12, 14, 18, 20, 24)) {
-    x <- sin(seq_len(n))
+    x <- sin(seq_len(n)) / 100
     got <- ik_core(one_month(rep(1 / n, n), x), "weighted_median")
     expect_equal(got$core$core_inflation, median(x))
   }
-  odd <- cos(1:9)
+  odd <- cos(1:9) / 100
   expect_equal(ik_core(one_month(rep(1 / 9, 9), odd), "weighted_median")$core$core_inflation,
                median(odd))
   # Whole-number weights are the median of the repeated values

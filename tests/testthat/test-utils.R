@@ -129,3 +129,16 @@ test_that("fmt_pp formats correctly", {
 test_that("fmt_pp handles negative values", {
   expect_equal(inflationkit:::fmt_pp(-0.03), "-3 pp")
 })
+
+test_that("price changes in per cent are noticed when all are below 1", {
+  # In proportions this would be prices rising by a fifth in one month
+  d <- one_month(rep(1 / 4, 4), c(0.4, -0.1, 0.2, 0.3))
+  expect_warning(ik_decompose(d), "on average")
+  expect_warning(ik_core(d), "Divide by 100")
+  # A year of high inflation is not mistaken for per cent
+  d$price_change <- c(0.17, 0.27, 0.05, -0.02) * 0.7
+  expect_no_warning(ik_decompose(d))
+  # Nor is one large change
+  d$price_change <- c(0.30, 0.001, 0.002, 0.003)
+  expect_no_warning(ik_decompose(d))
+})
