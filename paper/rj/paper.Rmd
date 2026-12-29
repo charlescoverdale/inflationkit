@@ -37,7 +37,8 @@ f3 <- function(x) formatC(x, format = "f", digits = 3)
 limit <- function(x) f2(ceiling(100 * x) / 100)   # "within" needs rounding up
 core <- function(name, col) N$core[[col]][N$core$name == name]
 asym <- "Asymmetric trim (24%, 31%)"
-part <- function(name) f1(N$peak_parts[[name]])
+part <- function(name) f2(N$peak_parts[[name]])
+ons <- function(name) f2(N$peak_ons[[name]])
 ```
 
 ## Introduction
@@ -97,18 +98,29 @@ within `r limit(N$gap_year)` points. An exact match is not to be expected: the
 indices are published to one decimal place, and in the official index the weight
 of what has become dearer grows during the year, while here it stays the same.
 
-Figure \ref{fig:decompose} adds up each division's contributions over 12
-months. When the published rate peaked at `r f1(N$peak_published)` per cent in
-October 2022, housing and household fuels had contributed `r part("Housing and fuels")` points, food
-`r part("Food")` and transport `r part("Transport")`: about three-fifths of
-the total between them. The bars reach `r f1(N$peak_added)` points and not
-`r f1(N$peak_published)`, because adding up monthly changes leaves out
-compounding.
+Contributions to the 12-month rate are not the sum of twelve monthly ones,
+because prices compound. Two steps put that right, and the help page of
+\code{ik\_decompose()} explains both. Each weight is carried forward from
+December with the price of its division, as in an official index, which holds the
+basket fixed during the year. And each month's contribution is multiplied by the
+price level as the month began, relative to the start of the 12 months. The
+contributions then add up to the compounded rate.
+
+Figure \ref{fig:decompose} shows the result. When the published rate peaked at
+`r f1(N$peak_published)` per cent in October 2022, housing and household fuels
+had contributed `r part("Housing and fuels")` points, food `r part("Food")` and
+transport `r part("Transport")`: about three-fifths of the total between them.
+The ONS's own figures are `r ons("Housing and fuels")`, `r ons("Food")` and
+`r ons("Transport")`, and no division is more than `r limit(N$gap_ons)` points
+from them in any month. Without the two steps the bars would have reached only
+`r f1(N$simple_added)` points, with housing at
+`r f2(N$simple_parts[["Housing and fuels"]])`. At low inflation the difference
+is small.
 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig1_decompose.pdf}
-\caption{\textbf{Contributions to UK CPI inflation over 12 months, December 2015 to November 2026.} Bars add up twelve monthly contributions from \code{ik\_decompose()}. The line is the published 12-month rate, which also includes compounding. Source: ONS.}
+\caption{\textbf{Contributions to UK CPI inflation over 12 months, December 2015 to November 2026.} Bars are contributions from \code{ik\_decompose()}, carried over 12 months as described in the text. The line is the published 12-month rate. Source: ONS.}
 \label{fig:decompose}
 \end{figure}
 
@@ -176,7 +188,10 @@ largest root, can be far off. Figure \ref{fig:halflife} shows the 12-month UK
 CPI rate since 1997. The fitted model has `r N$ar_order` lags with a sum of
 `r f2(N$sum_ar)`. A shock of one point grows to `r f1(N$response_top)` points
 after `r N$response_month` months before it fades, and halves after
-`r f1(N$half_life)` months. The largest root alone, `r f3(N$root)`, would suggest
+`r f1(N$half_life)` months. That number is loose: refitting the model to 2,000
+series rebuilt from its own residuals gives anything from
+`r round(N$half_life_range[1])` to `r round(N$half_life_range[2])` months (the middle
+95 per cent). The largest root alone, `r f3(N$root)`, would suggest
 `r f1(N$root_only)`.
 
 \begin{figure}[tbp]
@@ -199,13 +214,15 @@ inflation. Two of its three types, expectations-augmented and hybrid, also use
 an expectations series that the user supplies. The idea goes back to
 @phillips1958relation, with expectations added by @phelps1967phillips and
 @friedman1968role. Standard errors can be ordinary, robust to unequal variance
-[@mackinnon1985some], or robust to serial correlation too [@newey1987simple].
+[@mackinnon1985some], or robust to serial correlation too, with the same
+estimator as the forecast tests below [@lazarus2018har].
 
 For the UK, Figure \ref{fig:phillips} shows quarterly inflation over the year
 against unemployment. With four lags of inflation and `r N$n_quarters` quarters
 (`r N$first_q` to `r N$last_q`), the coefficient on unemployment is
 `r f3(N$slope)`, with a $p$-value of `r f2(N$p_ols)` with ordinary and
-`r f2(N$p_hac)` with Newey-West standard errors. There is no sign of a slope.
+`r f2(N$p_hac)` with standard errors robust to serial correlation. There is no
+sign of a slope.
 
 \begin{figure}[tbp]
 \centering
@@ -291,6 +308,10 @@ Results from the CRAN version differ in these ways:
 - The half-life came from the largest root alone, so it was wrong for any
   model with more than one lag. In Figure \ref{fig:halflife} it would have been
   `r f1(N$root_only)` months, not `r f1(N$half_life)`.
+- Standard errors robust to serial correlation used the estimator of
+  @newey1987simple with a short lag. With 40 quarters and four lags, a test of a
+  Phillips curve slope that was truly zero rejected 19 per cent of the time at the 5 per
+  cent level. It is now 10 per cent.
 - The bias and efficiency tests ignored overlapping errors. For forecasts
   more than one period ahead the efficiency test almost always rejected.
 - The Diebold-Mariano test used no small-sample correction.
@@ -307,11 +328,20 @@ The package's change log lists the rest.
 - Persistence is a point estimate, with no interval or bias correction.
 - Trend models with changing volatility, such as that of @stock2007why, are not
   included, and forecast tests cover point forecasts only.
-- Contributions use the weights as given. For indices whose weights change
-  during the year, monthly changes and matching weights should be used, not 12-month
-  changes.
+- Contributions are for one period at a time and use the weights as given.
+  Contributions over a year need the two steps described above, which the package does
+  not take for the user.
 
 \FloatBarrier
+
+## Corrections
+
+Earlier versions of this paper added up twelve monthly contributions in Figure
+\ref{fig:decompose}. They gave the contributions at the peak as 3.4 points for
+housing and household fuels, 1.8 for food and 1.2 for transport, and a total of 10.5
+where the published rate was 11.1. The figures above replace them. This version
+also changes how the package computes standard errors robust to serial correlation; the
+$p$-value it affects is `r f2(N$p_hac)`, as before.
 
 ## Summary
 

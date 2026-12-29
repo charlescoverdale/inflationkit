@@ -73,6 +73,10 @@ official <- read_dated("uk_cpi.csv")
 parts <- read_dated("uk_cpi_divisions.csv")
 panel <- do.call(rbind, lapply(split(parts, parts$item), function(s) {
   s$price_change <- c(NA, s$index[-1] / head(s$index, -1) - 1)
+  s$before <- c(NA, head(s$index, -1))
+  year <- as.integer(format(s$date, "%Y"))
+  december <- format(s$date, "%m") == "12"
+  s$december <- s$index[december][match(year - 1, year[december])]
   s
 }))
 panel <- panel[panel$date >= as.Date("2015-01-01"), ]
@@ -93,17 +97,33 @@ rates$published <- official$annual_rate[match(rates$date, official$date)]
 rates$published_core <- official$core_rate[match(rates$date, official$date)]
 
 # ---- Figure 1: contributions over 12 months ----------------------------------
+# The two steps in ?ik_decompose. The basket is fixed during a year, so weights
+# follow prices from December; and each month counts from the price level at its
+# start, so that the contributions add up to the compounded change
+over_12 <- function(x, compound = TRUE) {
+  level <- c(1, cumprod(1 + x$headline$headline_inflation))
+  do.call(rbind, lapply(split(x$contributions, x$contributions$item), function(s) {
+    s <- s[order(s$date), ]
+    value <- vapply(12:nrow(s), function(k) {
+      m <- (k - 11):k
+      100 * sum(s$contribution[m] * if (compound) level[m] / level[m[1]] else 1)
+    }, numeric(1))
+    data.frame(date = s$date[-(1:11)], item = s$item[1], value = value)
+  }))
+}
+basket <- panel
+basket$weight <- basket$weight * basket$before / basket$december
+basket$weight <- basket$weight / ave(basket$weight, basket$date, FUN = sum)
+yearly <- over_12(ik_decompose(basket))
+added_up <- over_12(split_up, compound = FALSE)
+ons_parts <- read_dated("uk_cpi_contributions.csv")
+against_ons <- merge(yearly, ons_parts)
+stopifnot(nrow(against_ons) == nrow(yearly), nrow(yearly) == 12 * 132)
+
 groups <- c("Housing and fuels" = "Housing and fuels", "Food" = "Food",
             "Transport" = "Transport",
             "Restaurants and hotels" = "Restaurants and hotels",
             "Recreation" = "Recreation")
-contrib <- split_up$contributions
-yearly <- do.call(rbind, lapply(split(contrib, contrib$item), function(s) {
-  s <- s[order(s$date), ]
-  data.frame(date = s$date, item = s$item,
-             value = 100 * as.numeric(stats::filter(s$contribution, rep(1, 12), sides = 1)))
-}))
-yearly <- yearly[!is.na(yearly$value), ]
 yearly$group <- ifelse(yearly$item %in% groups, yearly$item, "Seven others")
 stacked <- aggregate(value ~ date + group, yearly, sum)
 stacked$group <- factor(stacked$group, levels = c(groups, "Seven others"))
@@ -192,6 +212,22 @@ sum_ar <- ik_persistence(y, "sum_ar")
 half <- ik_persistence(y, "half_life")
 root <- ik_persistence(y, "largest_root")$value
 root_only <- log(0.5) / log(root)
+
+# How sure is the half-life? Refit the model to series rebuilt from its own
+# residuals, drawn at random, and take the middle 95 per cent
+set.seed(1)
+lagged <- embed(y, half$ar_order + 1)
+refit <- lm(lagged[, 1] ~ lagged[, -1])
+half_life_draws <- replicate(2000, {
+  z <- head(y, half$ar_order)
+  shocks <- sample(residuals(refit), length(y), replace = TRUE)
+  for (k in (half$ar_order + 1):length(y)) {
+    z[k] <- sum(coef(refit) * c(1, z[k - seq_len(half$ar_order)])) + shocks[k]
+  }
+  ik_persistence(z, "half_life", ar_order = half$ar_order)$value
+})
+half_life_range <- quantile(half_life_draws, c(0.025, 0.975), type = 1, names = FALSE)
+
 response <- c(1, stats::ARMAtoMA(ar = half$ar_coefficients, lag.max = 48))
 irf <- data.frame(month = 0:48,
                   value = c(response, root^(0:48)),
@@ -288,7 +324,10 @@ save_figure("fig6_forecast.pdf", fig6)
 
 # ---- Numbers for the paper ---------------------------------------------------
 peak <- as.Date("2022-10-01")
-at_peak <- yearly[yearly$date == peak, ]
+at_peak <- function(x, value = "value") {
+  x <- x[x$date == peak, ]
+  setNames(x[[value]], x$item)
+}
 N <- list(
   version = as.character(packageVersion("inflationkit")),
   first = min(rates$date), last = max(rates$date),
@@ -298,13 +337,16 @@ N <- list(
   gap_year = max(abs(rates$headline - rates$published), na.rm = TRUE),
   peak_built = rates$headline[rates$date == peak],
   peak_published = rates$published[rates$date == peak],
-  peak_parts = setNames(at_peak$value, at_peak$item),
-  peak_added = sum(at_peak$value),
+  peak_parts = at_peak(yearly), peak_added = sum(at_peak(yearly)),
+  peak_ons = at_peak(ons_parts, "points"),
+  gap_ons = max(abs(against_ons$value - against_ons$points)),
+  simple_parts = at_peak(added_up), simple_added = sum(at_peak(added_up)),
   core = core_table,
   published_core_peak = max(rates$published_core, na.rm = TRUE),
   published_core_when = format(rates$date[which.max(rates$published_core)], "%B %Y"),
   breadth = breadth_year,
   ar_order = half$ar_order, sum_ar = sum_ar$value, half_life = half$value,
+  half_life_range = half_life_range,
   root = root, root_only = root_only,
   response_top = max(response), response_month = which.max(response) - 1,
   n_months = length(y),
@@ -329,6 +371,10 @@ stopifnot(
   official$date[which.max(ifelse(official$date > as.Date("2015-01-01"),
                                  official$annual_rate, NA))] == peak,
   N$gap_month < 0.11, N$gap_year < 0.13,
+  # The contributions agree with the ONS's, and adding up months does not
+  N$gap_ons < 0.04, abs(N$peak_added - N$peak_published) < 0.05,
+  identical(names(sort(N$peak_ons, decreasing = TRUE))[1:3], ordered_parts[1:3]),
+  N$peak_published - N$simple_added > 0.5,
   # All four core measures have a lower average, spread and peak
   all(only_core$mean < all_row$mean), all(only_core$sd < all_row$sd),
   all(only_core$peak < all_row$peak),

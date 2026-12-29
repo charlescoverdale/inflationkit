@@ -30,7 +30,8 @@ N <- readRDS("../rj/numbers.rds")
 f1 <- function(x) formatC(x, format = "f", digits = 1)
 f2 <- function(x) formatC(x, format = "f", digits = 2)
 f3 <- function(x) formatC(x, format = "f", digits = 3)
-part <- function(name) f1(N$peak_parts[[name]])
+part <- function(name) f2(N$peak_parts[[name]])
+ons <- function(name) f2(N$peak_ons[[name]])
 peak <- function(name) f1(N$core$peak[N$core$name == name])
 ```
 
@@ -128,11 +129,12 @@ This code runs as it stands.
 ```
 
 \footnotesize
-At the peak in October 2022, housing and household fuels had added `r part("Housing and fuels")` points over 12 months, food `r part("Food")` and transport `r part("Transport")`. The bars leave out compounding. Source: ONS.
+At the peak in October 2022, housing and household fuels had added `r part("Housing and fuels")` points over 12 months, food `r part("Food")` and transport `r part("Transport")`. The ONS's own figures are `r ons("Housing and fuels")`, `r ons("Food")` and `r ons("Transport")`. Source: ONS.
 
 ::: notes
-Rebuilt from the twelve CPI divisions. The monthly change is never more than
-0.11 points from the published one between 2015 and 2026.
+Rebuilt from the twelve CPI divisions, with compounding. No division is more
+than 0.04 points from the ONS's own contribution in any month. Adding up twelve monthly
+contributions would give 10.5 points in all, not 11.1.
 :::
 
 

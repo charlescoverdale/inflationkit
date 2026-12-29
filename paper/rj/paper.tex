@@ -111,17 +111,27 @@ published to one decimal place, and in the official index the weight of
 what has become dearer grows during the year, while here it stays the
 same.
 
-Figure \ref{fig:decompose} adds up each division's contributions over 12
-months. When the published rate peaked at 11.1 per cent in October 2022,
-housing and household fuels had contributed 3.4 points, food 1.8 and
-transport 1.2: about three-fifths of the total between them. The bars
-reach 10.5 points and not 11.1, because adding up monthly changes leaves
-out compounding.
+Contributions to the 12-month rate are not the sum of twelve monthly
+ones, because prices compound. Two steps put that right, and the help
+page of \code{ik\_decompose()} explains both. Each weight is carried
+forward from December with the price of its division, as in an official
+index, which holds the basket fixed during the year. And each month's
+contribution is multiplied by the price level as the month began,
+relative to the start of the 12 months. The contributions then add up to
+the compounded rate.
+
+Figure \ref{fig:decompose} shows the result. When the published rate
+peaked at 11.1 per cent in October 2022, housing and household fuels had
+contributed 3.72 points, food 1.86 and transport 1.24: about
+three-fifths of the total between them. The ONS's own figures are 3.70,
+1.84 and 1.24, and no division is more than 0.04 points from them in any
+month. Without the two steps the bars would have reached only 10.5
+points, with housing at 3.42. At low inflation the difference is small.
 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig1_decompose.pdf}
-\caption{\textbf{Contributions to UK CPI inflation over 12 months, December 2015 to November 2026.} Bars add up twelve monthly contributions from \code{ik\_decompose()}. The line is the published 12-month rate, which also includes compounding. Source: ONS.}
+\caption{\textbf{Contributions to UK CPI inflation over 12 months, December 2015 to November 2026.} Bars are contributions from \code{ik\_decompose()}, carried over 12 months as described in the text. The line is the published 12-month rate. Source: ONS.}
 \label{fig:decompose}
 \end{figure}
 
@@ -189,8 +199,10 @@ one lag it equals \(\log 0.5 / \log \phi\). For more lags that shortcut,
 applied to the largest root, can be far off. Figure \ref{fig:halflife}
 shows the 12-month UK CPI rate since 1997. The fitted model has 4 lags
 with a sum of 0.97. A shock of one point grows to 1.5 points after 6
-months before it fades, and halves after 25.7 months. The largest root
-alone, 0.936, would suggest 10.4.
+months before it fades, and halves after 25.7 months. That number is
+loose: refitting the model to 2,000 series rebuilt from its own
+residuals gives anything from 13 to 41 months (the middle 95 per cent).
+The largest root alone, 0.936, would suggest 10.4.
 
 \begin{figure}[tbp]
 \centering
@@ -214,13 +226,14 @@ also use an expectations series that the user supplies. The idea goes
 back to \citet{phillips1958relation}, with expectations added by
 \citet{phelps1967phillips} and \citet{friedman1968role}. Standard errors
 can be ordinary, robust to unequal variance \citep{mackinnon1985some},
-or robust to serial correlation too \citep{newey1987simple}.
+or robust to serial correlation too, with the same estimator as the
+forecast tests below \citep{lazarus2018har}.
 
 For the UK, Figure \ref{fig:phillips} shows quarterly inflation over the
 year against unemployment. With four lags of inflation and 115 quarters
 (1997 Q1 to 2026 Q3), the coefficient on unemployment is -0.023, with a
-\(p\)-value of 0.57 with ordinary and 0.58 with Newey-West standard
-errors. There is no sign of a slope.
+\(p\)-value of 0.57 with ordinary and 0.58 with standard errors robust
+to serial correlation. There is no sign of a slope.
 
 \begin{figure}[tbp]
 \centering
@@ -312,6 +325,11 @@ Results from the CRAN version differ in these ways:
   any model with more than one lag. In Figure \ref{fig:halflife} it
   would have been 10.4 months, not 25.7.
 \item
+  Standard errors robust to serial correlation used the estimator of
+  \citet{newey1987simple} with a short lag. With 40 quarters and four
+  lags, a test of a Phillips curve slope that was truly zero rejected 19
+  per cent of the time at the 5 per cent level. It is now 10 per cent.
+\item
   The bias and efficiency tests ignored overlapping errors. For
   forecasts more than one period ahead the efficiency test almost always
   rejected.
@@ -341,12 +359,22 @@ The package's change log lists the rest.
   \citet{stock2007why}, are not included, and forecast tests cover point
   forecasts only.
 \item
-  Contributions use the weights as given. For indices whose weights
-  change during the year, monthly changes and matching weights should be
-  used, not 12-month changes.
+  Contributions are for one period at a time and use the weights as
+  given. Contributions over a year need the two steps described above,
+  which the package does not take for the user.
 \end{itemize}
 
 \FloatBarrier
+
+\subsection{Corrections}\label{corrections}
+
+Earlier versions of this paper added up twelve monthly contributions in
+Figure \ref{fig:decompose}. They gave the contributions at the peak as
+3.4 points for housing and household fuels, 1.8 for food and 1.2 for
+transport, and a total of 10.5 where the published rate was 11.1. The
+figures above replace them. This version also changes how the package
+computes standard errors robust to serial correlation; the \(p\)-value
+it affects is 0.58, as before.
 
 \subsection{Summary}\label{summary}
 

@@ -15,7 +15,10 @@ divisions <- data.frame(
   index = c("D7BU", "D7BV", "D7BW", "D7BX", "D7BY", "D7BZ", "D7C2", "D7C3",
             "D7C4", "D7C5", "D7C6", "D7C7"),
   weight = c("CHZR", "CHZS", "CHZT", "CHZU", "CHZV", "CHZW", "CHZX", "CHZY",
-             "CHZZ", "CJUU", "CJUV", "CJUW")
+             "CHZZ", "CJUU", "CJUV", "CJUW"),
+  # What the ONS says each division added to the 12-month rate
+  points = c("WUMA", "WUMB", "WUMC", "WUMD", "WUMP", "WUMQ", "WUMW", "WUMX",
+             "WUNC", "WUND", "WUNE", "WUNG")
 )
 
 one <- function(id, title, ...) {
@@ -35,6 +38,13 @@ parts <- lapply(seq_len(12), function(i) {
              weight = basket$value[year] / 1000)
 })
 write.csv(do.call(rbind, parts), "paper/data/uk_cpi_divisions.csv", row.names = FALSE)
+
+added <- lapply(seq_len(12), function(i) {
+  x <- one(divisions$points[i], "Contribution to all items annual rate")
+  x <- x[x$date >= as.Date("2015-12-01"), ]
+  data.frame(date = x$date, item = divisions$item[i], points = x$value)
+})
+write.csv(do.call(rbind, added), "paper/data/uk_cpi_contributions.csv", row.names = FALSE)
 
 all_items <- one("D7BT", "CPI INDEX 00: ALL ITEMS")
 annual <- one("D7G7", "CPI ANNUAL RATE 00: ALL ITEMS")

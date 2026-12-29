@@ -12,7 +12,8 @@ f3 <- function(x) formatC(x, format = "f", digits = 3)
 limit <- function(x) f2(ceiling(100 * x) / 100)   # "within" needs rounding up
 core <- function(name, col) N$core[[col]][N$core$name == name]
 asym <- "Asymmetric trim (24%, 31%)"
-part <- function(name) f1(N$peak_parts[[name]])
+part <- function(name) f2(N$peak_parts[[name]])
+ons <- function(name) f2(N$peak_ons[[name]])
 
 
 ## ----example------------------------------------------------------------------
