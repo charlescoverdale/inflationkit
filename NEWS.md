@@ -6,20 +6,17 @@ These came from an audit of every exported function against independent
 calculations.
 
 * `ik_phillips(robust_se = "HAC")` uses the equal-weighted cosine estimator of
-  Lazarus, Lewis, Stock and Watson (2018), as `ik_forecast_eval()` does for
-  longer horizons. It used Newey-West with a short lag, which found effects
-  that were not there more often than ordinary standard errors did: in 19% of
-  samples of 40 quarters with the default four lags, at a nominal 5%, and 26%
-  with none. The rates are now 10% and 13%. **Results change** for everyone
-  who uses this option: with the built-in data the p-value of the slope was
-  0.029 and is now 0.079. The help gives the rates for each kind of standard
-  error, and says when to use which. The result has a new element, `df`, the
-  degrees of freedom behind the p-values.
+  Lazarus, Lewis, Stock and Watson (2018), as `ik_forecast_eval()` does.
+  Newey-West with a short lag found effects that were not there in 19% of
+  samples of 40 quarters at a nominal 5%; the rate is now 10%. **Results
+  change** for everyone who uses this option: with the built-in data the
+  p-value of the slope was 0.029 and is now 0.079. The help gives the rates
+  for each kind of standard error, and the result has a new element, `df`.
 
 * `?ik_decompose` shows how to get contributions over a year. Adding up twelve
-  monthly contributions, as the README and the paper did, falls short when
-  inflation is high: UK housing in October 2022 came to 3.4 points, and the
-  Office for National Statistics says 3.7. The paper and slides are corrected.
+  monthly ones, as the README and paper did, falls short when inflation is high:
+  UK housing in October 2022 came to 3.4 points, where the Office for National
+  Statistics has 3.7. The paper and slides are corrected.
 
 * `print()` for `ik_compare()` gives the standard deviation in percentage
   points, like the mean: 0.38 pp, not 0.00377. The contributions chart uses
