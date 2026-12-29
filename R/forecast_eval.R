@@ -1,22 +1,17 @@
 #' Evaluate inflation forecasts
 #'
-#' Runs one of three forecast evaluation tests. The bias test (Mincer and
+#' Runs one of two forecast evaluation tests. The bias test (Mincer and
 #' Zarnowitz, 1969) regresses the outcome on the forecast and checks whether the
-#' intercept is 0 and the slope is 1. The efficiency test checks whether
-#' forecast errors can be predicted from errors already known when the forecast
-#' was made. The Diebold-Mariano test compares the accuracy of two forecasts.
+#' intercept is 0 and the slope is 1. The Diebold-Mariano test compares the
+#' accuracy of two forecasts.
 #'
 #' @details
 #' The bias test is a joint one. It can reject because forecasts are too high or
 #' too low on average, or because they move too much or too little.
 #'
-#' The efficiency test regresses \eqn{e_t} on \eqn{e_{t-h}}. It is not the test
-#' of Nordhaus (1987), which asks whether successive revisions to the forecast
-#' of one event are related, and needs several forecasts of each event.
-#'
 #' Errors from optimal `horizon`-step forecasts are correlated up to
 #' `horizon - 1` periods apart, so ordinary standard errors are too small when
-#' `horizon > 1`. The bias and efficiency tests then use the equal-weighted
+#' `horizon > 1`. The bias test then uses the equal-weighted
 #' cosine test of Lazarus, Lewis, Stock and Watson (2018), with
 #' `floor(0.4 * n^(2/3))` cosine terms (at least 2) and *F* critical values that
 #' allow for the noise in the estimated variance.
@@ -38,7 +33,7 @@
 #'
 #' @param actual Numeric vector. Realised inflation values.
 #' @param forecast Numeric vector. Forecast values, same length as `actual`.
-#' @param test Character. One of `"bias"`, `"efficiency"`, or `"dm"`.
+#' @param test Character. `"bias"` or `"dm"`.
 #' @param forecast2 Numeric vector or `NULL`. Second forecast series (required
 #'   for `"dm"` test), same length as `actual`.
 #' @param horizon Integer. Forecast horizon `h`, in periods of the data: 12 for
@@ -47,18 +42,19 @@
 #'   `"two.sided"`, `"less"` (the first forecast is more accurate) or
 #'   `"greater"` (the second is).
 #' @param vcov Optional function taking the fitted `lm` object and returning
-#'   a coefficient covariance matrix, used by the bias and efficiency tests
-#'   in place of the default (for example `sandwich::NeweyWest`), with
-#'   ordinary *F* and *t* critical values. Not used by the DM test.
+#'   a coefficient covariance matrix, used by the bias test in place of the
+#'   default (for example `sandwich::NeweyWest`), with ordinary *F* critical
+#'   values. Not used by the DM test.
 #'
 #' @return An S3 object of class `"ik_forecast_eval"` with elements:
 #' \describe{
 #'   \item{test}{Character. The test performed.}
 #'   \item{statistic}{Numeric. The test statistic: *F* for the bias test, *t*
-#'     for the other two.}
+#'     for the Diebold-Mariano test.}
 #'   \item{df}{Numeric. Its degrees of freedom.}
 #'   \item{p_value}{Numeric. The p-value.}
-#'   \item{coefficients}{Named numeric vector (for bias and efficiency tests).}
+#'   \item{coefficients}{Named numeric vector: `alpha` and `beta` for the bias
+#'     test, `mean_loss_diff` for the Diebold-Mariano test.}
 #'   \item{vcov_type}{Character. The covariance (or, for the DM test,
 #'     long-run variance) estimator used.}
 #'   \item{horizon}{Integer. The forecast horizon.}
@@ -87,10 +83,6 @@
 #' Analysis of Forecasting Behavior and Performance, NBER, 3-46.
 #' <https://www.nber.org/books-and-chapters/economic-forecasts-and-expectations-analysis-forecasting-behavior-and-performance/evaluation-economic-forecasts>
 #'
-#' Nordhaus, W. D. (1987). "Forecasting Efficiency: Concepts and
-#' Applications." The Review of Economics and Statistics, 69(4), 667-674.
-#' \doi{10.2307/1935962}
-#'
 #' @export
 #' @examples
 #' set.seed(42)
@@ -108,7 +100,7 @@
 #' print(dm)
 ik_forecast_eval <- function(actual,
                              forecast,
-                             test = c("bias", "efficiency", "dm"),
+                             test = c("bias", "dm"),
                              forecast2 = NULL,
                              horizon = 1L,
                              alternative = c("two.sided", "less", "greater"),
@@ -163,7 +155,6 @@ ik_forecast_eval <- function(actual,
 
   result <- switch(test,
     bias = .test_bias(actual, forecast, horizon, vcov),
-    efficiency = .test_efficiency(actual, forecast, horizon, vcov),
     dm = .test_dm(actual, forecast, forecast2, horizon, alternative)
   )
 
@@ -238,48 +229,6 @@ ik_forecast_eval <- function(actual,
     df = wald$df,
     p_value = wald$p_value,
     coefficients = c(alpha = unname(coefs[1]), beta = unname(coefs[2])),
-    vcov_type = wald$label,
-    horizon = horizon,
-    conclusion = conclusion
-  )
-}
-
-#' Efficiency test: e_t ~ gamma * e_{t-h}
-#' H0: gamma = 0 (errors are unpredictable from those known when the
-#' forecast was made). For h = 1 this is the lag-1 autocorrelation
-#' test; for h > 1 errors h - 1 apart are legitimately correlated, so
-#' the regressor is e_{t-h}.
-#' @noRd
-.test_efficiency <- function(actual, forecast, horizon = 1L,
-                             vcov_fun = NULL) {
-  errors <- actual - forecast
-  n <- length(errors)
-
-  e_t <- errors[(horizon + 1):n]
-  e_lag <- errors[1:(n - horizon)]
-
-  fit <- lm(e_t ~ e_lag)
-  if (anyNA(coef(fit))) {
-    cli_abort("Forecast errors are constant, so the efficiency test is undefined.")
-  }
-  wald <- .fe_wald(fit, 2L, 0, horizon, vcov_fun)
-  gamma <- unname(coef(fit)[2])
-  # One restriction, so the t statistic is the signed root of F
-  t_stat <- sign(gamma) * sqrt(wald$statistic)
-  p_val <- wald$p_value
-
-  conclusion <- if (p_val < 0.05) {
-    "Reject H0: forecast errors are predictable from past errors (inefficient forecasts)."
-  } else {
-    "Cannot reject H0: no evidence of forecast inefficiency."
-  }
-
-  list(
-    test = "Efficiency Test (lagged errors)",
-    statistic = t_stat,
-    df = wald$df[2],
-    p_value = p_val,
-    coefficients = c(gamma = gamma),
     vcov_type = wald$label,
     horizon = horizon,
     conclusion = conclusion

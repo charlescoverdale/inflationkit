@@ -186,5 +186,4 @@ test_that("unusable input gives a clear error", {
   expect_error(ik_decompose(d[0, ]), "no rows")
   expect_error(ik_trend(short, lambda = -5), "negative")
   expect_error(ik_forecast_eval(1:10, rep(2, 10)), "constant")
-  expect_error(ik_forecast_eval(short + 1, short, test = "efficiency"), "constant")
 })

@@ -275,7 +275,7 @@ plot(d)
 
 **Evaluate inflation forecasts**
 
-Runs one of three forecast evaluation tests. The bias test (Mincer and Zarnowitz, 1969) regresses the outcome on the forecast and checks whether the intercept is 0 and the slope is 1. The efficiency test checks whether forecast errors can be predicted from errors already known when the forecast was made. The Diebold-Mariano test compares the accuracy of two forecasts.
+Runs one of two forecast evaluation tests. The bias test (Mincer and Zarnowitz, 1969) regresses the outcome on the forecast and checks whether the intercept is 0 and the slope is 1. The Diebold-Mariano test compares the accuracy of two forecasts.
 
 **Usage**
 
@@ -283,7 +283,7 @@ Runs one of three forecast evaluation tests. The bias test (Mincer and Zarnowitz
 ik_forecast_eval(
   actual,
   forecast,
-  test = c("bias", "efficiency", "dm"),
+  test = c("bias", "dm"),
   forecast2 = NULL,
   horizon = 1L,
   alternative = c("two.sided", "less", "greater"),
@@ -295,21 +295,21 @@ ik_forecast_eval(
 
 - `actual`: Numeric vector. Realised inflation values.
 - `forecast`: Numeric vector. Forecast values, same length as `actual`.
-- `test`: Character. One of `"bias"`, `"efficiency"`, or `"dm"`.
+- `test`: Character. `"bias"` or `"dm"`.
 - `forecast2`: Numeric vector or `NULL`. Second forecast series (required for `"dm"` test), same length as `actual`.
 - `horizon`: Integer. Forecast horizon `h`, in periods of the data: 12 for year-ahead forecasts made every month. Default `1`.
 - `alternative`: Character. Alternative hypothesis for the DM test: `"two.sided"`, `"less"` (the first forecast is more accurate) or `"greater"` (the second is).
-- `vcov`: Optional function taking the fitted `lm` object and returning a coefficient covariance matrix, used by the bias and efficiency tests in place of the default (for example `sandwich::NeweyWest`), with ordinary F and t critical values. Not used by the DM test.
+- `vcov`: Optional function taking the fitted `lm` object and returning a coefficient covariance matrix, used by the bias test in place of the default (for example `sandwich::NeweyWest`), with ordinary F critical values. Not used by the DM test.
 
 **Returns**
 
 An S3 object of class `"ik_forecast_eval"` with elements:
 
 - `test`: Character. The test performed.
-- `statistic`: Numeric. The test statistic: F for the bias test, t for the other two.
+- `statistic`: Numeric. The test statistic: F for the bias test, t for the Diebold-Mariano test.
 - `df`: Numeric. Its degrees of freedom.
 - `p_value`: Numeric. The p-value.
-- `coefficients`: Named numeric vector (for bias and efficiency tests).
+- `coefficients`: Named numeric vector: `alpha` and `beta` for the bias test, `mean_loss_diff` for the Diebold-Mariano test.
 - `vcov_type`: Character. The covariance (or, for the DM test, long-run variance) estimator used.
 - `horizon`: Integer. The forecast horizon.
 - `conclusion`: Character. A plain-language summary of the result.

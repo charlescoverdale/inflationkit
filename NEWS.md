@@ -1,5 +1,13 @@
 # inflationkit (development version)
 
+## Efficiency test removed
+
+* `ik_forecast_eval(test = "efficiency")` is gone. It was called the Nordhaus test,
+  but Nordhaus (1987) tests revisions to several forecasts of the same event. This
+  one looked at past errors instead, with no published source, and for forecasts more
+  than one period ahead it almost always rejected good ones. To test one series of
+  forecasts, use `test = "bias"`.
+
 ## Results that change
 
 These came from an audit of every exported function against independent
@@ -38,15 +46,12 @@ calculations.
   for every item. A column of 0 and 1 picked items by their position, without
   a message.
 
-* `ik_forecast_eval()` uses `horizon` for all three tests. The bias and
-  efficiency tests ignored it. Errors from good `h`-step forecasts are
-  correlated up to `h - 1` periods apart, so with `horizon = 4` and 100
-  observations the bias test rejected optimal forecasts 24 to 51% of the time
-  at a nominal 5%, and the efficiency test, which looked at the error one
-  period back, almost always. For `horizon > 1` both now use the equal-weighted
-  cosine test of Lazarus, Lewis, Stock and Watson (2018), and the efficiency
-  test looks at the error `h` periods back. The rate is now 7 to 13%, and 7 to
-  17% with `horizon = 12`: better, but still a reason to treat a rejection with
+* The bias test in `ik_forecast_eval()` uses `horizon`, which it ignored. Errors
+  from good `h`-step forecasts are correlated up to `h - 1` periods apart, so with
+  `horizon = 4` and 100 observations it rejected optimal forecasts 24 to 51% of
+  the time at a nominal 5%. For `horizon > 1` it now uses the equal-weighted
+  cosine test of Lazarus, Lewis, Stock and Watson (2018). The rate is now 7 to
+  13%, and 7 to 17% with `horizon = 12`: better, but still a reason to treat a rejection with
   a long horizon and a short sample as weak evidence. Results at `horizon = 1`
   are unchanged.
 * `ik_persistence()` and `ik_trend(method = "beveridge_nelson")` no longer
@@ -165,10 +170,6 @@ calculations.
 
 ## Help pages
 
-* The efficiency test is no longer called the Nordhaus test. Nordhaus (1987)
-  tests revisions to forecasts of the same event, which this function does not
-  see.
-
 * `ik_persistence()` says that its estimates are biased downwards in short
   samples and that the correction of Andrews and Chen (1994) is not applied.
 
@@ -196,8 +197,7 @@ calculations.
   p-values change at every horizon (one short example moves from -2.63 to
   -2.46).
 * `ik_forecast_eval()` gains a `vcov` argument that takes a covariance
-  function such as `sandwich::NeweyWest` for the bias and efficiency
-  tests. Results gain `df`, `vcov_type` and `horizon`. `horizon` is now
+  function such as `sandwich::NeweyWest` for the bias test. Results gain `df`, `vcov_type` and `horizon`. `horizon` is now
   validated.
 * `forecast` added to Suggests for the cross-check tests.
 

@@ -265,12 +265,10 @@ expected inflation.
 
 ## Testing forecasts
 
-\code{ik\_forecast\_eval()} has three tests. The bias test follows
+\code{ik\_forecast\_eval()} has two tests. The bias test follows
 @mincer1969evaluation: regress the outcome on the forecast and test that the
 intercept is zero and the slope one. A rejection means that the forecast could
-have been improved by a constant or a rescaling. The efficiency test asks
-whether past errors that were known when the forecast was made help to predict
-the next one. The Diebold-Mariano test [@diebold1995comparing] compares the
+have been improved by a constant or a rescaling. The Diebold-Mariano test [@diebold1995comparing] compares the
 squared errors of two forecasts, with the small-sample correction of
 @harvey1997testing.
 
@@ -312,8 +310,10 @@ Results from the CRAN version differ in these ways:
   @newey1987simple with a short lag. With 40 quarters and four lags, a test of a
   Phillips curve slope that was truly zero rejected 19 per cent of the time at the 5 per
   cent level. It is now 10 per cent.
-- The bias and efficiency tests ignored overlapping errors. For forecasts
-  more than one period ahead the efficiency test almost always rejected.
+- The bias test ignored overlapping errors, so it rejected good forecasts too
+  often when they were for more than one period ahead.
+- The CRAN version also has an efficiency test, which has been removed: it was not
+  the published test that it was named after.
 - The Diebold-Mariano test used no small-sample correction.
 - \code{ik\_decompose()} returned results in the order of the rows, not by
   date, so a later step on the headline series could read the months out of order.

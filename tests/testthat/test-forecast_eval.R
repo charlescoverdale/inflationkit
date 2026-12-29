@@ -33,22 +33,6 @@ test_that("bias test: biased forecast is detected", {
   expect_true(result$p_value < 0.05)
 })
 
-test_that("efficiency test returns expected elements", {
-  actual <- rnorm(50, 2, 0.5)
-  forecast <- actual + rnorm(50, 0, 0.2)
-  result <- ik_forecast_eval(actual, forecast, test = "efficiency")
-  expect_true("gamma" %in% names(result$coefficients))
-})
-
-test_that("efficiency test: random errors should pass", {
-  set.seed(42)
-  actual <- rnorm(100, 2, 0.5)
-  forecast <- actual + rnorm(100, 0, 0.2)  # iid errors
-  result <- ik_forecast_eval(actual, forecast, test = "efficiency")
-  # With iid errors, gamma should be near 0
-  expect_equal(unname(result$coefficients["gamma"]), 0, tolerance = 0.3)
-})
-
 test_that("DM test requires forecast2", {
   actual <- rnorm(50, 2, 0.5)
   forecast <- actual + rnorm(50, 0, 0.2)
@@ -122,9 +106,8 @@ test_that("test name is stored in result", {
   actual <- rnorm(50, 2, 0.5)
   forecast <- actual + rnorm(50, 0, 0.2)
   r_bias <- ik_forecast_eval(actual, forecast, test = "bias")
-  r_eff <- ik_forecast_eval(actual, forecast, test = "efficiency")
   expect_equal(r_bias$test, "Mincer-Zarnowitz Bias Test")
-  expect_equal(r_eff$test, "Efficiency Test (lagged errors)")
+  expect_error(ik_forecast_eval(actual, forecast, test = "efficiency"), "should be one of")
 })
 
 test_that("print.ik_forecast_eval runs without error", {
@@ -143,7 +126,7 @@ test_that("print.ik_forecast_eval returns invisibly", {
 })
 
 # ---- Horizon-aware inference (0.1.1.9000) ----
-# Before 0.1.1.9000 the bias and efficiency tests ignored `horizon` and
+# Before 0.1.1.9000 the bias test ignored `horizon` and
 # used OLS standard errors, and the DM test used Bartlett weights
 # without the HLN correction, disagreeing with forecast::dm.test().
 
@@ -202,7 +185,7 @@ test_that("bias test at horizon 1 is the classical OLS F-test", {
   expect_equal(res$vcov_type, "OLS")
 })
 
-test_that("the tests at horizon > 1 match a calculation in another language", {
+test_that("the bias test at horizon > 1 matches a calculation in another language", {
   # Expected values from a plain Python script working from the paper
   f <- c(0.9, 1.4, 1.1, 0.4, -0.2, 0.3, 1.0, 1.9, 2.4, 2.0, 1.2, 0.6, 0.1, -0.5,
          -0.1, 0.8, 1.5, 2.2, 1.8, 1.3, 0.7, 0.2, 0.5, 1.1, 1.6, 2.1, 1.7, 0.9,
@@ -214,10 +197,6 @@ test_that("the tests at horizon > 1 match a calculation in another language", {
   expect_equal(bias$statistic, 137.44999618526305)
   expect_equal(bias$p_value, 0.007222824323244311)
   expect_equal(bias$df, c(2, 2))
-  eff <- ik_forecast_eval(a, f, "efficiency", horizon = 3)
-  expect_equal(eff$coefficients, c(gamma = -0.9288886147773531))
-  expect_equal(eff$statistic, -40.71554264148325)
-  expect_equal(eff$df, 3)
 })
 
 test_that("bias test at horizon > 1 is the equal-weighted cosine test", {
@@ -232,28 +211,6 @@ test_that("bias test at horizon > 1 is the equal-weighted cosine test", {
                pf(w * (ref$terms - 1) / ref$terms, 2, ref$terms - 1, lower.tail = FALSE))
   expect_match(res$vcov_type, "cosine")
   expect_equal(res$horizon, 4L)
-})
-
-test_that("efficiency test at horizon > 1 regresses e_t on e_{t-h}", {
-  d <- overlapping(h = 4)
-  res <- ik_forecast_eval(d$actual, d$forecast, test = "efficiency",
-                          horizon = 4)
-  e <- d$actual - d$forecast
-  n <- length(e)
-  fit <- lm(e[5:n] ~ e[1:(n - 4)])
-  ref <- ewc(fit)
-  expect_equal(unname(res$coefficients["gamma"]), unname(coef(fit)[2]))
-  expect_equal(res$statistic, unname(coef(fit)[2] / sqrt(ref$V[2, 2])))
-  expect_equal(res$p_value, 2 * pt(-abs(res$statistic), ref$terms))
-})
-
-test_that("efficiency test at horizon 1 is the ordinary t test", {
-  d <- overlapping(h = 2)
-  res <- ik_forecast_eval(d$actual, d$forecast, test = "efficiency")
-  e <- d$actual - d$forecast
-  ref <- summary(lm(e[-1] ~ e[-length(e)]))$coefficients[2, ]
-  expect_equal(res$statistic, unname(ref["t value"]))
-  expect_equal(res$p_value, unname(ref["Pr(>|t|)"]))
 })
 
 test_that("a user-supplied vcov function is used by the bias test", {
@@ -274,7 +231,7 @@ test_that("horizon is validated", {
   expect_error(ik_forecast_eval(d$actual, d$forecast, horizon = 500), "less than")
 })
 
-test_that("the tests hold their size for year-ahead monthly forecasts", {
+test_that("the bias test holds its size for year-ahead monthly forecasts", {
   skip_on_cran()
   # An optimal 12-step forecast of an AR(1), 100 observations. The previous
   # version rejected about 30% of the time at a nominal 5%
@@ -283,17 +240,14 @@ test_that("the tests hold their size for year-ahead monthly forecasts", {
     x <- as.numeric(stats::filter(rnorm(212), 0.5, method = "recursive"))
     at <- 113:212
     f <- 0.5^12 * x[at - 12]
-    c(ik_forecast_eval(x[at], f, "bias", horizon = 12)$p_value,
-      ik_forecast_eval(x[at], f, "efficiency", horizon = 12)$p_value) < 0.05
+    ik_forecast_eval(x[at], f, "bias", horizon = 12)$p_value < 0.05
   })
-  expect_lt(mean(rej[1, ]), 0.12)
-  expect_lt(mean(rej[2, ]), 0.12)
+  expect_lt(mean(rej), 0.12)
 })
 
 test_that("exact forecasts and ignored arguments do not pass silently", {
   x <- ik_sample_data("headline")$inflation
   expect_error(ik_forecast_eval(x, x), "exact")
-  expect_error(ik_forecast_eval(x, x, "efficiency"), "exact")
   f <- x + rep(c(0.1, -0.2, 0.05), length.out = 80)
   expect_warning(ik_forecast_eval(x, f, alternative = "less"), "alternative")
   expect_warning(

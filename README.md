@@ -60,7 +60,7 @@ sapply(split(uk, uk$date), function(month) {
 ik_core(uk, method = "trimmed_mean", trim = 0.08)
 ```
 
-In R these tools are scattered:
+Several R packages cover part of this:
 
 - [Inflation](https://CRAN.R-project.org/package=Inflation) (last
   updated in 2017) computes four core measures, two of which, double
@@ -74,6 +74,10 @@ In R these tools are scattered:
   for trends, and
   [forecast](https://CRAN.R-project.org/package=forecast) makes
   forecasts as well as comparing them
+
+We built `inflationkit` to bring the steps together. You start with one
+table of prices and weights, for any country, and can go from there to
+contributions, core inflation, persistence and the trend.
 
 ## Installation
 
@@ -320,7 +324,7 @@ errors would be too small.
 | `ik_persistence()` | How long shocks last: sum of autoregressive coefficients, half-life or largest root |
 | `ik_phillips()` | Phillips curves: traditional, expectations-augmented or hybrid |
 | `ik_breakeven()` | The inflation rate that bond yields imply |
-| `ik_forecast_eval()` | Tests of forecasts: right on average, errors that cannot be predicted, or better than a rival |
+| `ik_forecast_eval()` | Tests of forecasts: right on average, or better than a rival |
 
 ### Data to practise on
 

@@ -7,7 +7,7 @@
 ik_forecast_eval(
   actual,
   forecast,
-  test = c("bias", "efficiency", "dm"),
+  test = c("bias", "dm"),
   forecast2 = NULL,
   horizon = 1L,
   alternative = c("two.sided", "less", "greater"),
@@ -19,7 +19,7 @@ ik_forecast_eval(
 
 \item{forecast}{Numeric vector. Forecast values, same length as \code{actual}.}
 
-\item{test}{Character. One of \code{"bias"}, \code{"efficiency"}, or \code{"dm"}.}
+\item{test}{Character. \code{"bias"} or \code{"dm"}.}
 
 \item{forecast2}{Numeric vector or \code{NULL}. Second forecast series (required
 for \code{"dm"} test), same length as \code{actual}.}
@@ -32,19 +32,20 @@ year-ahead forecasts made every month. Default \code{1}.}
 \code{"greater"} (the second is).}
 
 \item{vcov}{Optional function taking the fitted \code{lm} object and returning
-a coefficient covariance matrix, used by the bias and efficiency tests
-in place of the default (for example \code{sandwich::NeweyWest}), with
-ordinary \emph{F} and \emph{t} critical values. Not used by the DM test.}
+a coefficient covariance matrix, used by the bias test in place of the
+default (for example \code{sandwich::NeweyWest}), with ordinary \emph{F} critical
+values. Not used by the DM test.}
 }
 \value{
 An S3 object of class \code{"ik_forecast_eval"} with elements:
 \describe{
 \item{test}{Character. The test performed.}
 \item{statistic}{Numeric. The test statistic: \emph{F} for the bias test, \emph{t}
-for the other two.}
+for the Diebold-Mariano test.}
 \item{df}{Numeric. Its degrees of freedom.}
 \item{p_value}{Numeric. The p-value.}
-\item{coefficients}{Named numeric vector (for bias and efficiency tests).}
+\item{coefficients}{Named numeric vector: \code{alpha} and \code{beta} for the bias
+test, \code{mean_loss_diff} for the Diebold-Mariano test.}
 \item{vcov_type}{Character. The covariance (or, for the DM test,
 long-run variance) estimator used.}
 \item{horizon}{Integer. The forecast horizon.}
@@ -52,23 +53,18 @@ long-run variance) estimator used.}
 }
 }
 \description{
-Runs one of three forecast evaluation tests. The bias test (Mincer and
+Runs one of two forecast evaluation tests. The bias test (Mincer and
 Zarnowitz, 1969) regresses the outcome on the forecast and checks whether the
-intercept is 0 and the slope is 1. The efficiency test checks whether
-forecast errors can be predicted from errors already known when the forecast
-was made. The Diebold-Mariano test compares the accuracy of two forecasts.
+intercept is 0 and the slope is 1. The Diebold-Mariano test compares the
+accuracy of two forecasts.
 }
 \details{
 The bias test is a joint one. It can reject because forecasts are too high or
 too low on average, or because they move too much or too little.
 
-The efficiency test regresses \eqn{e_t} on \eqn{e_{t-h}}. It is not the test
-of Nordhaus (1987), which asks whether successive revisions to the forecast
-of one event are related, and needs several forecasts of each event.
-
 Errors from optimal \code{horizon}-step forecasts are correlated up to
 \code{horizon - 1} periods apart, so ordinary standard errors are too small when
-\code{horizon > 1}. The bias and efficiency tests then use the equal-weighted
+\code{horizon > 1}. The bias test then uses the equal-weighted
 cosine test of Lazarus, Lewis, Stock and Watson (2018), with
 \code{floor(0.4 * n^(2/3))} cosine terms (at least 2) and \emph{F} critical values that
 allow for the noise in the estimated variance.
@@ -124,8 +120,4 @@ Mincer, J. A. and Zarnowitz, V. (1969). "The Evaluation of Economic
 Forecasts." In J. A. Mincer (ed.), Economic Forecasts and Expectations:
 Analysis of Forecasting Behavior and Performance, NBER, 3-46.
 \url{https://www.nber.org/books-and-chapters/economic-forecasts-and-expectations-analysis-forecasting-behavior-and-performance/evaluation-economic-forecasts}
-
-Nordhaus, W. D. (1987). "Forecasting Efficiency: Concepts and
-Applications." The Review of Economics and Statistics, 69(4), 667-674.
-\doi{10.2307/1935962}
 }

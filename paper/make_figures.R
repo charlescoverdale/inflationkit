@@ -307,7 +307,6 @@ last_year <- official$annual_rate[match(since05$date, official$date) - 12]
 target <- rep(2, length(actual))
 bias12 <- ik_forecast_eval(actual, last_year, "bias", horizon = 12)
 bias1 <- ik_forecast_eval(actual, last_year, "bias")
-eff12 <- ik_forecast_eval(actual, last_year, "efficiency", horizon = 12)
 dm12 <- ik_forecast_eval(actual, last_year, "dm", forecast2 = target, horizon = 12)
 rmse <- function(f) sqrt(mean((actual - f)^2))
 fig6 <- ggplot(data.frame(f = last_year, a = actual), aes(f, a)) +
@@ -356,7 +355,6 @@ N <- list(
   hp_peak = hp$trend[since97$date == peak], bn_peak = bn$trend[since97$date == peak],
   alpha = bias12$coefficients[["alpha"]], beta = bias12$coefficients[["beta"]],
   p_bias12 = bias12$p_value, p_bias1 = bias1$p_value,
-  gamma = eff12$coefficients[["gamma"]], p_eff12 = eff12$p_value,
   p_dm = dm12$p_value, rmse_last = rmse(last_year), rmse_target = rmse(target),
   n_forecasts = length(actual)
 )
@@ -393,7 +391,7 @@ stopifnot(
   N$p_ols > 0.5, N$p_hac > 0.5,
   # Forecasts
   N$p_bias1 < 1e-20, N$p_bias12 < 0.01, N$beta < 0.5, N$p_dm > 0.5,
-  N$p_eff12 > 0.5, N$rmse_target < N$rmse_last
+  N$rmse_target < N$rmse_last
 )
 # ---- QR code on the last slide: opens the paper on GitHub ---------------------
 png("paper/slides/figures/qrcode_paper.png", width = 800, height = 800, res = 300)
