@@ -146,7 +146,9 @@ are usually correlated, ordinary standard errors are far too small, and
 <code>"HAC"</code> is the better choice. None is exact in a short sample. In simulations
 where slack has no effect and both series are persistent (autoregressive
 coefficients of 0.7 for inflation and 0.9 for slack), a test at a nominal 5%
-found an effect this often:</p><table class="table table"><tr><td>Quarters</td><td>Lags</td><td>Ordinary</td><td><code>"HC1"</code></td><td><code>"HAC"</code></td></tr><tr><td>40</td><td>4</td><td>9%</td><td>11%</td><td>10%</td></tr><tr><td>80</td><td>4</td><td>7%</td><td>9%</td><td>8%</td></tr><tr><td>240</td><td>4</td><td>5%</td><td>6%</td><td>6%</td></tr><tr><td>40</td><td>0</td><td>30%</td><td>34%</td><td>13%</td></tr><tr><td>80</td><td>0</td><td>33%</td><td>35%</td><td>11%</td></tr><tr><td>240</td><td>0</td><td>35%</td><td>36%</td><td>9%</td></tr></table><p>The more persistent the two series, the higher the rates. If the errors are
+found an effect this often:</p><table class="table table"><tr><td>Quarters</td><td>Lags</td><td>Ordinary</td><td><code>"HC1"</code></td><td><code>"HAC"</code></td></tr><tr><td>40</td><td>4</td><td>9%</td><td>11%</td><td>10%</td></tr><tr><td>80</td><td>4</td><td>7%</td><td>9%</td><td>8%</td></tr><tr><td>240</td><td>4</td><td>5%</td><td>6%</td><td>6%</td></tr><tr><td>40</td><td>0</td><td>30%</td><td>34%</td><td>13%</td></tr><tr><td>80</td><td>0</td><td>33%</td><td>35%</td><td>11%</td></tr><tr><td>240</td><td>0</td><td>35%</td><td>36%</td><td>9%</td></tr></table><p>The more persistent the two series, the higher the rates. With coefficients of
+0.95 and 0.97, and 80 quarters, they were about 13% with four lags. With
+<code>lags = 0</code> they were 24% for <code>"HAC"</code> and over 60% for the other two. If the errors are
 larger when slack is far from normal, ordinary standard errors go wrong with
 lags too (over 20% in the same simulations), and <code>"HC1"</code> or <code>"HAC"</code> is
 better. Treat a p-value just below 0.05 as weak evidence.</p>

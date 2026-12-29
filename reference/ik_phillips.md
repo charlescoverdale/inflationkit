@@ -129,10 +129,13 @@ this often:
 | 80       | 0    | 33%      | 35%     | 11%     |
 | 240      | 0    | 35%      | 36%     | 9%      |
 
-The more persistent the two series, the higher the rates. If the errors
-are larger when slack is far from normal, ordinary standard errors go
-wrong with lags too (over 20% in the same simulations), and `"HC1"` or
-`"HAC"` is better. Treat a p-value just below 0.05 as weak evidence.
+The more persistent the two series, the higher the rates. With
+coefficients of 0.95 and 0.97, and 80 quarters, they were about 13% with
+four lags. With `lags = 0` they were 24% for `"HAC"` and over 60% for
+the other two. If the errors are larger when slack is far from normal,
+ordinary standard errors go wrong with lags too (over 20% in the same
+simulations), and `"HC1"` or `"HAC"` is better. Treat a p-value just
+below 0.05 as weak evidence.
 
 The line drawn by
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) has the
