@@ -1,11 +1,9 @@
 # Evaluate inflation forecasts
 
-Runs one of three forecast evaluation tests. The bias test (Mincer and
+Runs one of two forecast evaluation tests. The bias test (Mincer and
 Zarnowitz, 1969) regresses the outcome on the forecast and checks
-whether the intercept is 0 and the slope is 1. The efficiency test
-checks whether forecast errors can be predicted from errors already
-known when the forecast was made. The Diebold-Mariano test compares the
-accuracy of two forecasts.
+whether the intercept is 0 and the slope is 1. The Diebold-Mariano test
+compares the accuracy of two forecasts.
 
 ## Usage
 
@@ -13,7 +11,7 @@ accuracy of two forecasts.
 ik_forecast_eval(
   actual,
   forecast,
-  test = c("bias", "efficiency", "dm"),
+  test = c("bias", "dm"),
   forecast2 = NULL,
   horizon = 1L,
   alternative = c("two.sided", "less", "greater"),
@@ -33,7 +31,7 @@ ik_forecast_eval(
 
 - test:
 
-  Character. One of `"bias"`, `"efficiency"`, or `"dm"`.
+  Character. `"bias"` or `"dm"`.
 
 - forecast2:
 
@@ -54,9 +52,9 @@ ik_forecast_eval(
 - vcov:
 
   Optional function taking the fitted `lm` object and returning a
-  coefficient covariance matrix, used by the bias and efficiency tests
-  in place of the default (for example `sandwich::NeweyWest`), with
-  ordinary *F* and *t* critical values. Not used by the DM test.
+  coefficient covariance matrix, used by the bias test in place of the
+  default (for example `sandwich::NeweyWest`), with ordinary *F*
+  critical values. Not used by the DM test.
 
 ## Value
 
@@ -68,8 +66,8 @@ An S3 object of class `"ik_forecast_eval"` with elements:
 
 - statistic:
 
-  Numeric. The test statistic: *F* for the bias test, *t* for the other
-  two.
+  Numeric. The test statistic: *F* for the bias test, *t* for the
+  Diebold-Mariano test.
 
 - df:
 
@@ -81,7 +79,8 @@ An S3 object of class `"ik_forecast_eval"` with elements:
 
 - coefficients:
 
-  Named numeric vector (for bias and efficiency tests).
+  Named numeric vector: `alpha` and `beta` for the bias test,
+  `mean_loss_diff` for the Diebold-Mariano test.
 
 - vcov_type:
 
@@ -101,17 +100,12 @@ An S3 object of class `"ik_forecast_eval"` with elements:
 The bias test is a joint one. It can reject because forecasts are too
 high or too low on average, or because they move too much or too little.
 
-The efficiency test regresses \\e_t\\ on \\e\_{t-h}\\. It is not the
-test of Nordhaus (1987), which asks whether successive revisions to the
-forecast of one event are related, and needs several forecasts of each
-event.
-
 Errors from optimal `horizon`-step forecasts are correlated up to
 `horizon - 1` periods apart, so ordinary standard errors are too small
-when `horizon > 1`. The bias and efficiency tests then use the
-equal-weighted cosine test of Lazarus, Lewis, Stock and Watson (2018),
-with `floor(0.4 * n^(2/3))` cosine terms (at least 2) and *F* critical
-values that allow for the noise in the estimated variance.
+when `horizon > 1`. The bias test then uses the equal-weighted cosine
+test of Lazarus, Lewis, Stock and Watson (2018), with
+`floor(0.4 * n^(2/3))` cosine terms (at least 2) and *F* critical values
+that allow for the noise in the estimated variance.
 
 It still rejects good forecasts too often when they are long-range, the
 series is persistent and the sample is short. In simulations with an
@@ -155,10 +149,6 @@ Mincer, J. A. and Zarnowitz, V. (1969). "The Evaluation of Economic
 Forecasts." In J. A. Mincer (ed.), Economic Forecasts and Expectations:
 Analysis of Forecasting Behavior and Performance, NBER, 3-46.
 <https://www.nber.org/books-and-chapters/economic-forecasts-and-expectations-analysis-forecasting-behavior-and-performance/evaluation-economic-forecasts>
-
-Nordhaus, W. D. (1987). "Forecasting Efficiency: Concepts and
-Applications." The Review of Economics and Statistics, 69(4), 667-674.
-[doi:10.2307/1935962](https://doi.org/10.2307/1935962)
 
 ## Examples
 

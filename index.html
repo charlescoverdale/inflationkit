@@ -50,23 +50,21 @@
 </h1></div>
 <!-- badges: start -->
 
-<p>An R package for inflation analysis. Decompose headline inflation into component contributions, compute core measures (trimmed mean, weighted median, exclusion-based), estimate how persistent inflation is, fit Phillips curves, and extract the underlying trend from noisy price data.</p>
+<p><strong>This package is experimental.</strong> The methods are published ones, but some details are the package’s own, such as where high persistence starts.</p>
+<p>Analyse inflation in R: what is driving it, core inflation, how persistent it is, its underlying trend, and how good forecasts of it were.</p>
 <div class="section level2">
-<h2 id="why-inflationkit">Why inflationkit?<a class="anchor" aria-label="anchor" href="#why-inflationkit"></a>
+<h2 id="what-the-package-does">What the package does<a class="anchor" aria-label="anchor" href="#what-the-package-does"></a>
 </h2>
-<p>UK consumer prices rose by 3.6 per cent in the year to November 2026. The Bank of England’s target is 2 per cent. Is that a problem that will last, or a few prices that will settle down by themselves?</p>
-<p>The headline cannot tell you, because it is noisy. Food and energy prices swing from month to month, which makes it hard to see whether inflation is rising or reacting to a temporary shock. Economists look through that noise with a standard set of questions:</p>
+<p>Inflation figures move a lot from month to month, because the prices of food and energy do. Economists use a few standard methods to look past that. <code>inflationkit</code> has functions for these:</p>
 <ul>
-<li>
-<strong>What is driving it?</strong> Split the headline into what each part of the basket adds</li>
-<li>
-<strong>Is it broad, or a few items?</strong> “Core” measures leave out the extreme price changes, or the items that swing the most</li>
-<li>
-<strong>Will it last?</strong> Persistence measures how long a shock takes to fade</li>
-<li>
-<strong>Is the economy running too hot?</strong> A Phillips curve compares inflation with unemployment</li>
+<li>Contributions: how much each group of goods and services added to the total</li>
+<li>Core inflation: the trimmed mean, the weighted median, and measures that leave out chosen items</li>
+<li>Persistence: how long a change in inflation takes to fade</li>
+<li>Trend: the underlying rate, estimated from the noisy one</li>
+<li>Phillips curve: the relationship between inflation and unemployment</li>
+<li>Forecast tests: which of two forecasts was more accurate</li>
 </ul>
-<p>Each has its own literature, its own formulas and its own ways to go wrong. <code>inflationkit</code> puts them in one place, for price data from any country.</p>
+<p>You supply the price data, which can be from any country. The package doesn’t download anything.</p>
 </div>
 <div class="section level2">
 <h2 id="how-is-this-different-from-what-already-exists">How is this different from what already exists?<a class="anchor" aria-label="anchor" href="#how-is-this-different-from-what-already-exists"></a>
@@ -83,7 +81,7 @@
 <span></span>
 <span><span class="co"># With inflationkit</span></span>
 <span><span class="fu"><a href="reference/ik_core.html">ik_core</a></span><span class="op">(</span><span class="va">uk</span>, method <span class="op">=</span> <span class="st">"trimmed_mean"</span>, trim <span class="op">=</span> <span class="fl">0.08</span><span class="op">)</span></span></code></pre></div>
-<p>In R these tools are scattered:</p>
+<p>Several R packages cover part of this:</p>
 <ul>
 <li>
 <a href="https://CRAN.R-project.org/package=Inflation" class="external-link">Inflation</a> (last updated in 2017) computes four core measures, two of which, double weighting and the triple filter, are not here</li>
@@ -92,6 +90,7 @@
 <li>
 <a href="https://CRAN.R-project.org/package=mFilter" class="external-link">mFilter</a> has more filters for trends, and <a href="https://CRAN.R-project.org/package=forecast" class="external-link">forecast</a> makes forecasts as well as comparing them</li>
 </ul>
+<p>We built <code>inflationkit</code> to bring the steps together. You start with one table of prices and weights, for any country, and can go from there to contributions, core inflation, persistence and the trend.</p>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
@@ -157,9 +156,9 @@
 <span><span class="co">#&gt;                 Health        Household goods               Clothing </span></span>
 <span><span class="co">#&gt;                   0.10                   0.07                   0.05</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">drivers</span>, main <span class="op">=</span> <span class="st">"What moved UK consumer prices each month"</span>,</span>
-<span>     ylab <span class="op">=</span> <span class="st">"Contribution (1 = 100%)"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-uk-decompose-1.png" alt="Stacked bars of the contribution of each of the 12 divisions to monthly UK inflation, December 2024 to November 2026. The largest total is in April 2025. Prices fell in January of both years."></p>
+<span><span class="co"># plot(drivers) draws a quick version of this chart</span></span></code></pre></div>
+<p><img src="reference/figures/README-uk-decompose-1.png" alt="Bar chart of how much each of the 12 divisions added to UK consumer price inflation over the year to November 2026. Transport added the most, then housing and fuels. Clothing added the least."></p>
+<p><sub>The code for the charts on this page is in <a href="https://github.com/charlescoverdale/inflationkit/blob/main/README.Rmd" class="external-link">README.Rmd</a>.</sub></p>
 <p>Transport and housing did the most, with 0.9 and 0.7 points, but prices rose in all 12 divisions.</p>
 <p>Adding up is a shortcut. It leaves out compounding, which matters when inflation is high: for October 2022 it gives 10.5 per cent, and the published rate was 11.1. That is the largest difference in these data, 0.60 points. If the monthly totals are compounded instead, the largest is 0.14. The help page <code><a href="reference/ik_decompose.html">?ik_decompose</a></code> shows how to compound the contribution of each division.</p>
 </div>
@@ -190,9 +189,8 @@
 <span><span class="co">#&gt; * Without food and housing: mean = 0.27%, SD = 0.44 pp</span></span>
 <span><span class="co">#&gt; * Headline: mean = 0.3%</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">compared</span>, xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2021-01-01"</span>, <span class="st">"2026-11-01"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>     ylab <span class="op">=</span> <span class="st">"Change in one month (0.01 = 1%)"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-core-1.png" alt="Monthly UK inflation from 2021 to 2026 and three core measures. The headline jumps in April and October 2022, when the weighted median rises much less."></p>
+<span><span class="co"># plot(compared) draws a quick version of this chart</span></span></code></pre></div>
+<p><img src="reference/figures/README-core-1.png" alt="Line chart of the monthly change in UK consumer prices from 2021 to 2026, for all items and for the weighted median. All items jump in April and October 2022, when the weighted median rises much less."></p>
 <p>Over the last 12 months the trimmed mean rose by 3.1 per cent and the weighted median by 3.0. So a few large increases explain part of the 3.6 per cent, but not most of the gap to the target. The third measure is no lower than the headline: which items you leave out matters.</p>
 </div>
 <div class="section level3">
@@ -233,8 +231,8 @@
 <span><span class="co">#&gt; * R-squared: 0.9278</span></span>
 <span><span class="co">#&gt; * Observations: 115</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">curve</span>, xlab <span class="op">=</span> <span class="st">"Unemployment (%)"</span>, ylab <span class="op">=</span> <span class="st">"Inflation (%)"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-phillips-1.png" alt="Scatter of UK quarterly inflation against unemployment since 1997. The highest inflation, in 2022 and 2023, came with low unemployment, but the estimated line is almost flat."></p>
+<span><span class="co"># plot(curve) draws a quick version of this chart</span></span></code></pre></div>
+<p><img src="reference/figures/README-phillips-1.png" alt="Scatter chart of UK inflation against unemployment for each quarter since 1997. The highest inflation, in 2022 and 2023, came with low unemployment. The other quarters show no clear pattern."></p>
 <p>Not one you could use. Once past inflation is allowed for, the slope for the UK since 1997 is close to zero and could be chance (p = 0.58). The high R-squared comes from past inflation, not from unemployment.</p>
 </div>
 <div class="section level3">
@@ -349,7 +347,7 @@
 </tr>
 <tr>
 <td><code><a href="reference/ik_forecast_eval.html">ik_forecast_eval()</a></code></td>
-<td>Tests of forecasts: right on average, errors that cannot be predicted, or better than a rival</td>
+<td>Tests of forecasts: right on average, or better than a rival</td>
 </tr>
 </tbody>
 </table>
@@ -496,7 +494,7 @@
 <li><a href="https://CRAN.R-project.org/package=inflationkit" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/inflationkit" alt="CRAN downloads"></a></li>
 <li><a href="https://CRAN.R-project.org/package=inflationkit" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/inflationkit" alt="Total Downloads"></a></li>
 <li><a href="https://github.com/charlescoverdale/inflationkit/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/charlescoverdale/inflationkit/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
-<li><a href="https://lifecycle.r-lib.org/articles/stages.html#stable" class="external-link"><img src="https://img.shields.io/badge/lifecycle-stable-brightgreen.svg" alt="Lifecycle: stable"></a></li>
+<li><a href="https://lifecycle.r-lib.org/articles/stages.html#experimental" class="external-link"><img src="https://img.shields.io/badge/lifecycle-experimental-orange.svg" alt="Lifecycle: experimental"></a></li>
 <li><a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a></li>
 </ul>
 </div>

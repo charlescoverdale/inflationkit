@@ -1,32 +1,30 @@
 # inflationkit
 
-An R package for inflation analysis. Decompose headline inflation into
-component contributions, compute core measures (trimmed mean, weighted
-median, exclusion-based), estimate how persistent inflation is, fit
-Phillips curves, and extract the underlying trend from noisy price data.
+**This package is experimental.** The methods are published ones, but
+some details are the package’s own, such as where high persistence
+starts.
 
-## Why inflationkit?
+Analyse inflation in R: what is driving it, core inflation, how
+persistent it is, its underlying trend, and how good forecasts of it
+were.
 
-UK consumer prices rose by 3.6 per cent in the year to November 2026.
-The Bank of England’s target is 2 per cent. Is that a problem that will
-last, or a few prices that will settle down by themselves?
+## What the package does
 
-The headline cannot tell you, because it is noisy. Food and energy
-prices swing from month to month, which makes it hard to see whether
-inflation is rising or reacting to a temporary shock. Economists look
-through that noise with a standard set of questions:
+Inflation figures move a lot from month to month, because the prices of
+food and energy do. Economists use a few standard methods to look past
+that. `inflationkit` has functions for these:
 
-- **What is driving it?** Split the headline into what each part of the
-  basket adds
-- **Is it broad, or a few items?** “Core” measures leave out the extreme
-  price changes, or the items that swing the most
-- **Will it last?** Persistence measures how long a shock takes to fade
-- **Is the economy running too hot?** A Phillips curve compares
-  inflation with unemployment
+- Contributions: how much each group of goods and services added to the
+  total
+- Core inflation: the trimmed mean, the weighted median, and measures
+  that leave out chosen items
+- Persistence: how long a change in inflation takes to fade
+- Trend: the underlying rate, estimated from the noisy one
+- Phillips curve: the relationship between inflation and unemployment
+- Forecast tests: which of two forecasts was more accurate
 
-Each has its own literature, its own formulas and its own ways to go
-wrong. `inflationkit` puts them in one place, for price data from any
-country.
+You supply the price data, which can be from any country. The package
+doesn’t download anything.
 
 ## How is this different from what already exists?
 
@@ -45,7 +43,7 @@ sapply(split(uk, uk$date), function(month) {
 ik_core(uk, method = "trimmed_mean", trim = 0.08)
 ```
 
-In R these tools are scattered:
+Several R packages cover part of this:
 
 - [Inflation](https://CRAN.R-project.org/package=Inflation) (last
   updated in 2017) computes four core measures, two of which, double
@@ -59,6 +57,10 @@ In R these tools are scattered:
   for trends, and
   [forecast](https://CRAN.R-project.org/package=forecast) makes
   forecasts as well as comparing them
+
+We built `inflationkit` to bring the steps together. You start with one
+table of prices and weights, for any country, and can go from there to
+contributions, core inflation, persistence and the trend.
 
 ## Installation
 
@@ -137,14 +139,15 @@ sort(round(100 * tapply(year$contribution, year$item, sum), 2), decreasing = TRU
 #>                 Health        Household goods               Clothing 
 #>                   0.10                   0.07                   0.05
 
-plot(drivers, main = "What moved UK consumer prices each month",
-     ylab = "Contribution (1 = 100%)")
+# plot(drivers) draws a quick version of this chart
 ```
 
-![Stacked bars of the contribution of each of the 12 divisions to
-monthly UK inflation, December 2024 to November 2026. The largest total
-is in April 2025. Prices fell in January of both
-years.](reference/figures/README-uk-decompose-1.png)
+![Bar chart of how much each of the 12 divisions added to UK consumer
+price inflation over the year to November 2026. Transport added the
+most, then housing and fuels. Clothing added the
+least.](reference/figures/README-uk-decompose-1.png)
+
+_(The code for the charts on this page is in [README.Rmd](https://github.com/charlescoverdale/inflationkit/blob/main/README.Rmd).)
 
 Transport and housing did the most, with 0.9 and 0.7 points, but prices
 rose in all 12 divisions.
@@ -187,13 +190,13 @@ compared
 #> * Without food and housing: mean = 0.27%, SD = 0.44 pp
 #> * Headline: mean = 0.3%
 
-plot(compared, xlim = as.Date(c("2021-01-01", "2026-11-01")),
-     ylab = "Change in one month (0.01 = 1%)")
+# plot(compared) draws a quick version of this chart
 ```
 
-![Monthly UK inflation from 2021 to 2026 and three core measures. The
-headline jumps in April and October 2022, when the weighted median rises
-much less.](reference/figures/README-core-1.png)
+![Line chart of the monthly change in UK consumer prices from 2021 to
+2026, for all items and for the weighted median. All items jump in April
+and October 2022, when the weighted median rises much
+less.](reference/figures/README-core-1.png)
 
 Over the last 12 months the trimmed mean rose by 3.1 per cent and the
 weighted median by 3.0. So a few large increases explain part of the 3.6
@@ -253,12 +256,13 @@ curve
 #> * R-squared: 0.9278
 #> * Observations: 115
 
-plot(curve, xlab = "Unemployment (%)", ylab = "Inflation (%)")
+# plot(curve) draws a quick version of this chart
 ```
 
-![Scatter of UK quarterly inflation against unemployment since 1997. The
-highest inflation, in 2022 and 2023, came with low unemployment, but the
-estimated line is almost flat.](reference/figures/README-phillips-1.png)
+![Scatter chart of UK inflation against unemployment for each quarter
+since 1997. The highest inflation, in 2022 and 2023, came with low
+unemployment. The other quarters show no clear
+pattern.](reference/figures/README-phillips-1.png)
 
 Not one you could use. Once past inflation is allowed for, the slope for
 the UK since 1997 is close to zero and could be chance (p = 0.58). The
@@ -322,7 +326,7 @@ errors would be too small.
 | [`ik_persistence()`](https://charlescoverdale.github.io/inflationkit/reference/ik_persistence.md) | How long shocks last: sum of autoregressive coefficients, half-life or largest root |
 | [`ik_phillips()`](https://charlescoverdale.github.io/inflationkit/reference/ik_phillips.md) | Phillips curves: traditional, expectations-augmented or hybrid |
 | [`ik_breakeven()`](https://charlescoverdale.github.io/inflationkit/reference/ik_breakeven.md) | The inflation rate that bond yields imply |
-| [`ik_forecast_eval()`](https://charlescoverdale.github.io/inflationkit/reference/ik_forecast_eval.md) | Tests of forecasts: right on average, errors that cannot be predicted, or better than a rival |
+| [`ik_forecast_eval()`](https://charlescoverdale.github.io/inflationkit/reference/ik_forecast_eval.md) | Tests of forecasts: right on average, or better than a rival |
 
 ### Data to practise on
 
