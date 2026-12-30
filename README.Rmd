@@ -348,7 +348,6 @@ Neither: both have missed by more than two points on this measure, and the diffe
 |---|---|
 | `ik_decompose()` | The points that each item adds to headline inflation |
 | `ik_diffusion()` | The share of the basket, or of the items, with rising prices |
-| `ik_sticky_flexible()` | Inflation for prices that change rarely and prices that change often, on a split you supply |
 
 ### Find the underlying rate
 
@@ -364,7 +363,6 @@ Neither: both have missed by more than two points on this measure, and the diffe
 |---|---|
 | `ik_persistence()` | How long shocks last: sum of autoregressive coefficients, half-life or largest root |
 | `ik_phillips()` | Phillips curves: traditional, expectations-augmented or hybrid |
-| `ik_breakeven()` | The inflation rate that bond yields imply |
 | `ik_forecast_eval()` | Tests of forecasts: right on average, or better than a rival |
 
 ### Data to practise on
@@ -375,7 +373,7 @@ Neither: both have missed by more than two points on this measure, and the diffe
 
 ### Good to know
 
-- `ik_decompose()`, `ik_core()`, `ik_diffusion()` and `ik_sticky_flexible()` take a table with the columns `date`, `item`, `weight` and `price_change`. If yours have other names, say so: `ik_core(mine, item_col = "category")`
+- `ik_decompose()`, `ik_core()` and `ik_diffusion()` take a table with the columns `date`, `item`, `weight` and `price_change`. If yours have other names, say so: `ik_core(mine, item_col = "category")`
 - Price changes and weights are proportions: 0.003 is 0.3 per cent. Weights should sum to 1 in each period; if not, they are rescaled with a warning
 - The other functions take plain series, in per cent or proportions as you like
 - Use the most detailed items you can get. With 12 large groups, a weighted median often rests on a single one
@@ -411,4 +409,4 @@ Please report problems at [GitHub Issues](https://github.com/charlescoverdale/in
 
 ## Keywords
 
-inflation, consumer prices, CPI, core inflation, trimmed mean, weighted median, inflation decomposition, diffusion index, inflation persistence, Phillips curve, breakeven inflation, trend inflation, forecast evaluation, monetary policy
+inflation, consumer prices, CPI, core inflation, trimmed mean, weighted median, inflation decomposition, diffusion index, inflation persistence, Phillips curve, trend inflation, forecast evaluation, monetary policy

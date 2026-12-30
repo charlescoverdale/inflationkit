@@ -1,5 +1,16 @@
 # inflationkit (development version)
 
+## Two functions removed
+
+| Removed | Use instead |
+|---|---|
+| `ik_breakeven()` | The nominal yield less the real one |
+| `ik_sticky_flexible()` | `ik_core(method = "exclusion")` twice: leave out the sticky items, then the flexible ones |
+
+If you used `ik_sticky_flexible()`: a classification of 0 and 1, in place of `TRUE` and
+`FALSE`, picked items by their position, without a message. A group with no items in a
+period came back as 0, not as missing.
+
 ## Efficiency test removed
 
 * `ik_forecast_eval(test = "efficiency")` is gone. It was called the Nordhaus test,
@@ -59,10 +70,6 @@ calculations.
   came back in the order of the rows, so anything computed from the headline
   as a series, such as its persistence, was wrong unless the data were sorted.
 
-* `ik_sticky_flexible()` stops unless the classification is `TRUE` or `FALSE`
-  for every item. A column of 0 and 1 picked items by their position, without
-  a message.
-
 * The bias test in `ik_forecast_eval()` uses `horizon`, which it ignored. Errors
   from good `h`-step forecasts are correlated up to `h - 1` periods apart, so with
   `horizon = 4` and 100 observations it rejected optimal forecasts 24 to 51% of
@@ -103,9 +110,6 @@ calculations.
   between them. **Results change** in 14 of the 120 sample months: December
   2016 was 0.00379 and is now 0.00360.
 
-* `ik_sticky_flexible()` gives `NA`, not 0, for a group with no items in a
-  period. **Results change** in those periods.
-
 * `ik_diffusion()` has a `frequency` argument for `threshold = "target"`.
   The annual target was always turned into a monthly rate, so annual
   changes of 0.5, 1, 1.5 and 5% against 2% gave an index of 1. With
@@ -138,8 +142,7 @@ calculations.
   forecasts or errors in `ik_forecast_eval()` give a clear error.
 
 * Help and README: `ik_trend()` gives the monthly lambda of Ravn and Uhlig
-  (2002), 129600, beside the default of 14400; `ik_breakeven()` says that
-  yields are in per cent; the README no longer calls the quarterly sample
+  (2002), 129600, beside the default of 14400; the README no longer calls the quarterly sample
   data monthly or says that `ons::ons_cpi()` returns components.
 
 ## Input that is now refused or reported
@@ -171,19 +174,15 @@ calculations.
 
 ## Printing and charts
 
-* `ik_breakeven()` with several yields and no maturity can be printed. It
-  stopped with an error.
-
 * Charts take your own title, axis labels and limits: `plot(x, main = "...")`
   was an error for every one of them. They also stay side by side after
   `par(mfrow = )`, which they reset.
 
-* The core, comparison, diffusion and sticky-flexible charts accept years and
+* The core, comparison and diffusion charts accept years and
   text months. Years were drawn as days in 1970, and text stopped with an
   error.
 
-* The breakeven chart sorts by maturity, legends no longer cover the data, and
-  the decomposition chart's labels are no longer cut off or overprinted.
+* Legends no longer cover the data, and the decomposition chart's labels are no longer cut off or overprinted.
 
 ## Help pages
 
@@ -221,13 +220,6 @@ calculations.
 * README: removed the link to the technical working paper, which was
   withdrawn from charlescoverdale.github.io on 5 December 2026 and now
   returns HTTP 404.
-
-## Corrected claims about sources
-
-* The help for `ik_sticky_flexible()` said that it follows the Atlanta Fed's
-  method. The split of the CPI into sticky and flexible prices is Bryan and
-  Meyer's (2010), which the Atlanta Fed publishes; the function uses
-  whatever split you supply.
 
 # inflationkit 0.1.1
 

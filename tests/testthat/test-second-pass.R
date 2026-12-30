@@ -23,9 +23,6 @@ test_that("row order does not change any result", {
   expect_equal(by_item(a$contributions), by_item(b$contributions))
   expect_equal(ik_core(d)$core, ik_core(s)$core)
   expect_equal(ik_diffusion(d)$diffusion, ik_diffusion(s)$diffusion)
-  sticky <- setNames(rep(c(TRUE, FALSE), 5), unique(d$item))
-  expect_equal(ik_sticky_flexible(d, sticky)$result,
-               ik_sticky_flexible(s, sticky)$result)
   expect_equal(a$headline$headline_inflation, ik_core(d)$headline$headline)
 })
 
@@ -64,21 +61,6 @@ test_that("ik_phillips() refuses samples it cannot estimate", {
                "expectations")
 })
 
-test_that("a sticky column that is not logical is refused", {
-  d <- ik_sample_data("components")
-  items <- unique(d$item)
-  yes <- rep(c(TRUE, FALSE), 5)
-  as_class <- function(x) data.frame(item = items, sticky = x)
-  expect_error(ik_sticky_flexible(d, as_class(as.integer(yes))), "TRUE")
-  expect_error(ik_sticky_flexible(d, as_class(replace(yes, 2, NA))), "missing")
-  expect_error(ik_sticky_flexible(d, as_class(as.character(yes))), "TRUE")
-  twice <- rbind(as_class(yes), as_class(yes)[1, ])
-  expect_error(ik_sticky_flexible(d, twice), "more than once")
-  got <- ik_sticky_flexible(d, as_class(yes))$result
-  first <- d[d$date == min(d$date) & d$item %in% items[yes], ]
-  expect_equal(got$sticky[1], weighted.mean(first$price_change, first$weight))
-})
-
 test_that("ignored and mistyped arguments are reported", {
   d <- ik_sample_data("components")
   expect_warning(ik_core(d, exclude = "Food"), "exclude")
@@ -99,11 +81,7 @@ test_that("ignored and mistyped arguments are reported", {
 test_that("component data that would mislead are refused or flagged", {
   d <- ik_sample_data("components")
   d <- d[d$date < as.Date("2015-07-01"), ]
-  fns <- list(
-    ik_core, ik_decompose, ik_diffusion,
-    function(x) ik_sticky_flexible(x, setNames(rep(TRUE, 10), unique(d$item)))
-  )
-  for (f in fns) {
+  for (f in list(ik_core, ik_decompose, ik_diffusion)) {
     expect_error(f(transform(d, weight = -weight)), "negative")
     expect_error(f(transform(d, weight = 0)), "all zero")
     expect_error(f(transform(d, weight = replace(weight, 3, NA))), "NA")
@@ -116,44 +94,31 @@ test_that("component data that would mislead are refused or flagged", {
   }
 })
 
-test_that("every breakeven result prints", {
-  expect_message(print(ik_breakeven(4.5, 2)), "Breakeven rate: 2.5%")
-  expect_message(print(ik_breakeven(c(4.5, 4.7, 4.9), c(2, 2.1, 2.2))),
-                 "Breakeven rates: 2.5%, 2.6%, and 2.7%")
-})
-
 test_that("charts place dates, years and text months correctly", {
   pdf(NULL)
   on.exit(dev.off())
   d <- ik_sample_data("components")
-  sticky <- setNames(rep(c(TRUE, FALSE), 5), unique(d$item))
   year <- d[format(d$date, "%m") == "01", ]
   year$date <- as.integer(format(year$date, "%Y"))
   month <- transform(d, date = format(date, "%Y-%m"))
   for (x in list(d, year, month)) {
     core <- ik_core(x)
     for (obj in list(core, ik_compare(core, ik_core(x, "weighted_median")),
-                     ik_diffusion(x), ik_sticky_flexible(x, sticky),
-                     ik_decompose(x))) {
+                     ik_diffusion(x), ik_decompose(x))) {
       expect_no_error(plot(obj))
     }
   }
   # Years stay years, not days since 1970, and text is placed in sorted order
   expect_identical(inflationkit:::date_position(year$date), year$date)
   expect_equal(inflationkit:::date_position(c("2015-02", "2015-01")), 2:1)
-  # Maturities in any order
-  be <- ik_breakeven(c(4.8, 4.2, 5), c(2.3, 1.8, 2.5), maturity = c(10, 2, 30))
-  expect_no_error(plot(be))
 })
 
 test_that("charts take the user's titles and limits, and keep a layout", {
   d <- ik_sample_data("components")
   h <- ik_sample_data("headline")
-  sticky <- setNames(rep(c(TRUE, FALSE), 5), unique(d$item))
   all_plots <- list(
     ik_core(d), ik_compare(ik_core(d)), ik_diffusion(d),
-    ik_sticky_flexible(d, sticky), ik_decompose(d),
-    ik_breakeven(c(4, 5), c(2, 2), c(5, 10)),
+    ik_decompose(d),
     ik_phillips(h$inflation, h$unemployment), ik_trend(h$inflation)
   )
   pdf(NULL)

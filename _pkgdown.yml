@@ -10,10 +10,9 @@ navbar:
 
 reference:
   - title: "Core Measures"
-    desc: "Core, sticky-flexible, and trend inflation"
+    desc: "Core and trend inflation"
     contents:
       - ik_core
-      - ik_sticky_flexible
       - ik_trend
 
   - title: "Decomposition and Dynamics"
@@ -23,7 +22,6 @@ reference:
       - ik_persistence
       - ik_phillips
       - ik_diffusion
-      - ik_breakeven
 
   - title: "Evaluation"
     desc: "Forecast tests and comparison of core measures"

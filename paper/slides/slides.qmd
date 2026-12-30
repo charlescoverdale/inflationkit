@@ -81,17 +81,17 @@ area.
 | Step | Function |
 |:-----------------------------|:---------------------------------------------|
 | Contributions and breadth | `ik_decompose()`, `ik_diffusion()` |
-| Core inflation | `ik_core()`, `ik_sticky_flexible()`, `ik_compare()` |
+| Core inflation | `ik_core()`, `ik_compare()` |
 | Persistence and half-life | `ik_persistence()` |
 | Phillips curve | `ik_phillips()` |
-| Trend and breakevens | `ik_trend()`, `ik_breakeven()` |
+| Trend | `ik_trend()` |
 | Forecast tests | `ik_forecast_eval()` |
 | Made-up data for examples | `ik_sample_data()` |
 
 No downloads and no compiled code. Tables of components can use any column names. These slides describe version `r N$version` on GitHub.
 
 ::: notes
-Four functions take a table of components with any column names. The rest take
+Three functions take a table of components with any column names. The rest take
 numeric vectors.
 :::
 

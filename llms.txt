@@ -1,6 +1,6 @@
 # inflationkit
 
-> Tools for analysing inflation. Computes the contributions of price index components to the headline rate, core inflation (trimmed mean, weighted median, exclusion and asymmetric trim, see Bryan and Cecchetti (1993) <doi:10.3386/w4303>), sticky and flexible price inflation, diffusion indices, persistence, Phillips curves, breakeven rates, trend inflation (including the Hodrick-Prescott filter and the Beveridge-Nelson decomposition), and tests of forecasts. All functions are pure computation and work with price data from any source. Install with `install.packages("inflationkit")`.
+> Tools for analysing inflation. Computes the contributions of price index components to the headline rate, core inflation (trimmed mean, weighted median, exclusion and asymmetric trim, see Bryan and Cecchetti (1993) <doi:10.3386/w4303>), diffusion indices, persistence, Phillips curves, trend inflation (including the Hodrick-Prescott filter and the Beveridge-Nelson decomposition), and tests of forecasts. All functions are pure computation and work with price data from any source. Install with `install.packages("inflationkit")`.
 
 Full API reference (for agents): https://raw.githubusercontent.com/charlescoverdale/inflationkit/main/llms-full.txt
 
@@ -8,7 +8,6 @@ Version: 0.1.1.9000. License: MIT.
 
 ## Functions
 
-- [`ik_breakeven()`](https://charlescoverdale.github.io/inflationkit/reference/ik_breakeven.html): Compute breakeven inflation rates
 - [`ik_compare()`](https://charlescoverdale.github.io/inflationkit/reference/ik_compare.html): Compare multiple core inflation measures
 - [`ik_core()`](https://charlescoverdale.github.io/inflationkit/reference/ik_core.html): Compute core inflation measures
 - [`ik_decompose()`](https://charlescoverdale.github.io/inflationkit/reference/ik_decompose.html): Decompose inflation into weighted component contributions
@@ -17,7 +16,6 @@ Version: 0.1.1.9000. License: MIT.
 - [`ik_persistence()`](https://charlescoverdale.github.io/inflationkit/reference/ik_persistence.html): Measure inflation persistence
 - [`ik_phillips()`](https://charlescoverdale.github.io/inflationkit/reference/ik_phillips.html): Estimate a Phillips curve
 - [`ik_sample_data()`](https://charlescoverdale.github.io/inflationkit/reference/ik_sample_data.html): Generate sample inflation data
-- [`ik_sticky_flexible()`](https://charlescoverdale.github.io/inflationkit/reference/ik_sticky_flexible.html): Decompose inflation into sticky and flexible components
 - [`ik_trend()`](https://charlescoverdale.github.io/inflationkit/reference/ik_trend.html): Estimate trend inflation
 
 ## Documentation

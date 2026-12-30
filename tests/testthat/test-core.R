@@ -177,7 +177,6 @@ test_that("plot.ik_core returns invisibly", {
 test_that("columns can have any name", {
   std <- ik_sample_data("components")
   d <- setNames(std, c("month", "category", "share", "pct_change"))
-  sticky <- setNames(rep(c(TRUE, FALSE), 5), unique(std$item))
   call_it <- function(f, ...) {
     f(d, date_col = "month", item_col = "category", weight_col = "share",
       change_col = "pct_change", ...)
@@ -185,8 +184,6 @@ test_that("columns can have any name", {
   expect_equal(call_it(ik_decompose), ik_decompose(std))
   expect_equal(call_it(ik_core), ik_core(std))
   expect_equal(call_it(ik_diffusion), ik_diffusion(std))
-  expect_equal(call_it(ik_sticky_flexible, classification = sticky),
-               ik_sticky_flexible(std, sticky))
   d$pct_change <- as.character(d$pct_change)
   expect_error(call_it(ik_decompose), "pct_change")
 })

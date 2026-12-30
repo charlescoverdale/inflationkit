@@ -307,7 +307,6 @@ errors would be too small.
 |----|----|
 | `ik_decompose()` | The points that each item adds to headline inflation |
 | `ik_diffusion()` | The share of the basket, or of the items, with rising prices |
-| `ik_sticky_flexible()` | Inflation for prices that change rarely and prices that change often, on a split you supply |
 
 ### Find the underlying rate
 
@@ -323,7 +322,6 @@ errors would be too small.
 |----|----|
 | `ik_persistence()` | How long shocks last: sum of autoregressive coefficients, half-life or largest root |
 | `ik_phillips()` | Phillips curves: traditional, expectations-augmented or hybrid |
-| `ik_breakeven()` | The inflation rate that bond yields imply |
 | `ik_forecast_eval()` | Tests of forecasts: right on average, or better than a rival |
 
 ### Data to practise on
@@ -334,10 +332,9 @@ errors would be too small.
 
 ### Good to know
 
-- `ik_decompose()`, `ik_core()`, `ik_diffusion()` and
-  `ik_sticky_flexible()` take a table with the columns `date`, `item`,
-  `weight` and `price_change`. If yours have other names, say so:
-  `ik_core(mine, item_col = "category")`
+- `ik_decompose()`, `ik_core()` and `ik_diffusion()` take a table with
+  the columns `date`, `item`, `weight` and `price_change`. If yours have
+  other names, say so: `ik_core(mine, item_col = "category")`
 - Price changes and weights are proportions: 0.003 is 0.3 per cent.
   Weights should sum to 1 in each period; if not, they are rescaled with
   a warning
@@ -396,5 +393,4 @@ Issues](https://github.com/charlescoverdale/inflationkit/issues).
 
 inflation, consumer prices, CPI, core inflation, trimmed mean, weighted
 median, inflation decomposition, diffusion index, inflation persistence,
-Phillips curve, breakeven inflation, trend inflation, forecast
-evaluation, monetary policy
+Phillips curve, trend inflation, forecast evaluation, monetary policy
