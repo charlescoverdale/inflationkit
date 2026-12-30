@@ -2,12 +2,10 @@
 
 ## Core Measures
 
-Core, sticky-flexible, and trend inflation
+Core and trend inflation
 
 - [`ik_core()`](https://charlescoverdale.github.io/inflationkit/reference/ik_core.md)
   : Compute core inflation measures
-- [`ik_sticky_flexible()`](https://charlescoverdale.github.io/inflationkit/reference/ik_sticky_flexible.md)
-  : Decompose inflation into sticky and flexible components
 - [`ik_trend()`](https://charlescoverdale.github.io/inflationkit/reference/ik_trend.md)
   : Estimate trend inflation
 
@@ -23,8 +21,6 @@ Component breakdown, persistence, and Phillips curve
   : Estimate a Phillips curve
 - [`ik_diffusion()`](https://charlescoverdale.github.io/inflationkit/reference/ik_diffusion.md)
   : Compute an inflation diffusion index
-- [`ik_breakeven()`](https://charlescoverdale.github.io/inflationkit/reference/ik_breakeven.md)
-  : Compute breakeven inflation rates
 
 ## Evaluation
 

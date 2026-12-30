@@ -3,12 +3,11 @@
 Tools for analysing inflation. Computes the contributions of price index
 components to the headline rate, core inflation (trimmed mean, weighted
 median, exclusion and asymmetric trim, see Bryan and Cecchetti (1993)
-[doi:10.3386/w4303](https://doi.org/10.3386/w4303) ), sticky and
-flexible price inflation, diffusion indices, persistence, Phillips
-curves, breakeven rates, trend inflation (including the Hodrick-Prescott
-filter and the Beveridge-Nelson decomposition), and tests of forecasts.
-All functions are pure computation and work with price data from any
-source.
+[doi:10.3386/w4303](https://doi.org/10.3386/w4303) ), diffusion indices,
+persistence, Phillips curves, trend inflation (including the
+Hodrick-Prescott filter and the Beveridge-Nelson decomposition), and
+tests of forecasts. All functions are pure computation and work with
+price data from any source.
 
 ## See also
 

@@ -2,6 +2,23 @@
 
 ## inflationkit (development version)
 
+### Two functions removed
+
+| Removed | Use instead |
+|----|----|
+| `ik_breakeven()` | The nominal yield less the real one |
+| `ik_sticky_flexible()` | `ik_core(method = "exclusion")` twice: leave out the sticky items, then the flexible ones |
+
+[`ik_core()`](https://charlescoverdale.github.io/inflationkit/reference/ik_core.md)
+stops if a period has no items left, and leaves out an item whose price
+change is missing. An item that is neither sticky nor flexible has to be
+left out both times.
+
+If you used `ik_sticky_flexible()`: a classification of 0 and 1, in
+place of `TRUE` and `FALSE`, picked items by their position, without a
+message. A group with no items in a period came back as 0, not as
+missing.
+
 ### Efficiency test removed
 
 - `ik_forecast_eval(test = "efficiency")` is gone. It was called the
@@ -74,10 +91,6 @@ calculations.
   series, such as its persistence, was wrong unless the data were
   sorted.
 
-- [`ik_sticky_flexible()`](https://charlescoverdale.github.io/inflationkit/reference/ik_sticky_flexible.md)
-  stops unless the classification is `TRUE` or `FALSE` for every item. A
-  column of 0 and 1 picked items by their position, without a message.
-
 - The bias test in
   [`ik_forecast_eval()`](https://charlescoverdale.github.io/inflationkit/reference/ik_forecast_eval.md)
   uses `horizon`, which it ignored. Errors from good `h`-step forecasts
@@ -123,10 +136,6 @@ calculations.
   decide between them. **Results change** in 14 of the 120 sample
   months: December 2016 was 0.00379 and is now 0.00360.
 
-- [`ik_sticky_flexible()`](https://charlescoverdale.github.io/inflationkit/reference/ik_sticky_flexible.md)
-  gives `NA`, not 0, for a group with no items in a period. **Results
-  change** in those periods.
-
 - [`ik_diffusion()`](https://charlescoverdale.github.io/inflationkit/reference/ik_diffusion.md)
   has a `frequency` argument for `threshold = "target"`. The annual
   target was always turned into a monthly rate, so annual changes of
@@ -171,11 +180,8 @@ calculations.
 - Help and README:
   [`ik_trend()`](https://charlescoverdale.github.io/inflationkit/reference/ik_trend.md)
   gives the monthly lambda of Ravn and Uhlig (2002), 129600, beside the
-  default of 14400;
-  [`ik_breakeven()`](https://charlescoverdale.github.io/inflationkit/reference/ik_breakeven.md)
-  says that yields are in per cent; the README no longer calls the
-  quarterly sample data monthly or says that `ons::ons_cpi()` returns
-  components.
+  default of 14400; the README no longer calls the quarterly sample data
+  monthly or says that `ons::ons_cpi()` returns components.
 
 ### Input that is now refused or reported
 
@@ -214,21 +220,16 @@ calculations.
 
 ### Printing and charts
 
-- [`ik_breakeven()`](https://charlescoverdale.github.io/inflationkit/reference/ik_breakeven.md)
-  with several yields and no maturity can be printed. It stopped with an
-  error.
-
 - Charts take your own title, axis labels and limits:
   `plot(x, main = "...")` was an error for every one of them. They also
   stay side by side after `par(mfrow = )`, which they reset.
 
-- The core, comparison, diffusion and sticky-flexible charts accept
-  years and text months. Years were drawn as days in 1970, and text
-  stopped with an error.
+- The core, comparison and diffusion charts accept years and text
+  months. Years were drawn as days in 1970, and text stopped with an
+  error.
 
-- The breakeven chart sorts by maturity, legends no longer cover the
-  data, and the decomposition chart’s labels are no longer cut off or
-  overprinted.
+- Legends no longer cover the data, and the decomposition chart’s labels
+  are no longer cut off or overprinted.
 
 ### Help pages
 
@@ -277,14 +278,6 @@ calculations.
   withdrawn from charlescoverdale.github.io on 5 December 2026 and now
   returns HTTP 404.
 
-### Corrected claims about sources
-
-- The help for
-  [`ik_sticky_flexible()`](https://charlescoverdale.github.io/inflationkit/reference/ik_sticky_flexible.md)
-  said that it follows the Atlanta Fed’s method. The split of the CPI
-  into sticky and flexible prices is Bryan and Meyer’s (2010), which the
-  Atlanta Fed publishes; the function uses whatever split you supply.
-
 ## inflationkit 0.1.1
 
 CRAN release: 2026-11-01
@@ -311,8 +304,7 @@ CRAN release: 2026-03-26
   exclusion-based, asymmetric trim) via
   [`ik_core()`](https://charlescoverdale.github.io/inflationkit/reference/ik_core.md),
   following Bryan and Cecchetti (1994).
-- Sticky vs flexible price decomposition via
-  [`ik_sticky_flexible()`](https://charlescoverdale.github.io/inflationkit/reference/ik_sticky_flexible.md),
+- Sticky vs flexible price decomposition via `ik_sticky_flexible()`,
   based on Atlanta Fed methodology (Bils and Klenow, 2004).
 - Inflation persistence estimation (sum of AR coefficients, half-life
   via companion matrix, largest root) via
@@ -323,8 +315,7 @@ CRAN release: 2026-03-26
   hybrid) via
   [`ik_phillips()`](https://charlescoverdale.github.io/inflationkit/reference/ik_phillips.md).
   Newey-West HAC standard errors via `robust_se = "HAC"`.
-- Breakeven inflation from nominal and real yields via
-  [`ik_breakeven()`](https://charlescoverdale.github.io/inflationkit/reference/ik_breakeven.md).
+- Breakeven inflation from nominal and real yields via `ik_breakeven()`.
 - Trend inflation extraction (Hodrick-Prescott filter with
   frequency-based lambda, Beveridge-Nelson decomposition, exponential
   smoothing, moving average) via

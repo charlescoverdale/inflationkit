@@ -35,6 +35,18 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="inflationkit-development-version">inflationkit (development version)<a class="anchor" aria-label="anchor" href="#inflationkit-development-version"></a></h2>
 <div class="section level3">
+<h3 id="two-functions-removed-development-version">Two functions removed<a class="anchor" aria-label="anchor" href="#two-functions-removed-development-version"></a></h3>
+<table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Removed</th>
+<th>Use instead</th>
+</tr></thead><tbody><tr><td><code>ik_breakeven()</code></td>
+<td>The nominal yield less the real one</td>
+</tr><tr><td><code>ik_sticky_flexible()</code></td>
+<td>
+<code>ik_core(method = "exclusion")</code> twice: leave out the sticky items, then the flexible ones</td>
+</tr></tbody></table><p><code><a href="../reference/ik_core.html">ik_core()</a></code> stops if a period has no items left, and leaves out an item whose price change is missing. An item that is neither sticky nor flexible has to be left out both times.</p>
+<p>If you used <code>ik_sticky_flexible()</code>: a classification of 0 and 1, in place of <code>TRUE</code> and <code>FALSE</code>, picked items by their position, without a message. A group with no items in a period came back as 0, not as missing.</p>
+</div>
+<div class="section level3">
 <h3 id="efficiency-test-removed-development-version">Efficiency test removed<a class="anchor" aria-label="anchor" href="#efficiency-test-removed-development-version"></a></h3>
 <ul><li>
 <code>ik_forecast_eval(test = "efficiency")</code> is gone. It was called the Nordhaus test, but Nordhaus (1987) tests revisions to several forecasts of the same event. This one looked at past errors instead, with no published source, and for forecasts more than one period ahead it almost always rejected good ones. To test one series of forecasts, use <code>test = "bias"</code>.</li>
@@ -53,14 +65,12 @@
 <li><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> for <code><a href="../reference/ik_compare.html">ik_compare()</a></code> gives the standard deviation in percentage points, like the mean: 0.38 pp, not 0.00377. The contributions chart uses colours that can be told apart when there are more than eight items.</p></li>
 <li><p><code>ik_persistence(method = "half_life")</code> reads the half-life from the impulse response, as in Marques (2004). It used the largest root alone, which is right only for an AR(1). <strong>Results change</strong> when the order is above 1: AR coefficients of 1.3 and -0.4 gave 3.1 periods and now give 7.4, and US inflation over 12 months, January 2015 to March 2026, gave 12.7 months and now gives 26.7. A negative AR(1) coefficient gave 0 and now gives the time for the size of the effect to halve.</p></li>
 <li><p><code><a href="../reference/ik_decompose.html">ik_decompose()</a></code> returns the headline and contributions in date order. They came back in the order of the rows, so anything computed from the headline as a series, such as its persistence, was wrong unless the data were sorted.</p></li>
-<li><p><code><a href="../reference/ik_sticky_flexible.html">ik_sticky_flexible()</a></code> stops unless the classification is <code>TRUE</code> or <code>FALSE</code> for every item. A column of 0 and 1 picked items by their position, without a message.</p></li>
 <li><p>The bias test in <code><a href="../reference/ik_forecast_eval.html">ik_forecast_eval()</a></code> uses <code>horizon</code>, which it ignored. Errors from good <code>h</code>-step forecasts are correlated up to <code>h - 1</code> periods apart, so with <code>horizon = 4</code> and 100 observations it rejected optimal forecasts 24 to 51% of the time at a nominal 5%. For <code>horizon &gt; 1</code> it now uses the equal-weighted cosine test of Lazarus, Lewis, Stock and Watson (2018). The rate is now 7 to 13%, and 7 to 17% with <code>horizon = 12</code>: better, but still a reason to treat a rejection with a long horizon and a short sample as weak evidence. Results at <code>horizon = 1</code> are unchanged.</p></li>
 <li><p><code><a href="../reference/ik_persistence.html">ik_persistence()</a></code> and <code>ik_trend(method = "beveridge_nelson")</code> no longer pick an AR order that leaves almost no degrees of freedom on short series. The automatic search now stops at a fifth of the series length, a limit chosen by simulation. <strong>Results change</strong> for series shorter than 60 observations: 20 annual inflation rates between 0.9 and 3.3 gave an AR(10) with persistence -3.815, and now give an AR(2) with 0.441. A larger <code>max_order</code> is reduced with a message, and an <code>ar_order</code> that leaves no degrees of freedom is an error.</p></li>
 <li><p>The same two functions compare every AR order on the same observations, so the order no longer depends on the units of the data. <strong>Results change</strong> at any length: the built-in headline series gave 0.647 (AR(1)) in per cent and 0.415 (AR(12)) in basis points, and now gives 0.647 in both.</p></li>
 <li><p><code>ik_trend(method = "moving_average")</code> centres even windows, the default for quarterly and monthly data, by giving half weight to the first and last of <code>window + 1</code> periods. They were half a period off. The ends, where the window does not fit, are now <code>NA</code> for every window instead of a shorter average. <strong>Results change</strong>: for the line 1 to 20 with <code>window = 4</code>, the trend at period 3 was 2.5 and is now 3.</p></li>
 <li><p><code><a href="../reference/ik_core.html">ik_core()</a></code> leaves out items with a missing price change, with one warning, in every method. <strong>Results change</strong>: the weighted median used to count their weight (0.0023 with Food missing in the first sample month, now -0.0005), and the other methods gave <code>NA</code>.</p></li>
 <li><p><code>ik_core(method = "weighted_median")</code> averages the two middle items when the cumulative weight is exactly one half. Rounding error used to decide between them. <strong>Results change</strong> in 14 of the 120 sample months: December 2016 was 0.00379 and is now 0.00360.</p></li>
-<li><p><code><a href="../reference/ik_sticky_flexible.html">ik_sticky_flexible()</a></code> gives <code>NA</code>, not 0, for a group with no items in a period. <strong>Results change</strong> in those periods.</p></li>
 <li><p><code><a href="../reference/ik_diffusion.html">ik_diffusion()</a></code> has a <code>frequency</code> argument for <code>threshold = "target"</code>. The annual target was always turned into a monthly rate, so annual changes of 0.5, 1, 1.5 and 5% against 2% gave an index of 1. With <code>frequency = "annual"</code> it is 0.25. The default is still monthly.</p></li>
 <li><p><code><a href="../reference/ik_phillips.html">ik_phillips()</a></code> accepts <code>lags = 0</code>, which gives the expectations-augmented curve without lagged inflation. The help page now says that, with the same lags, <code>"expectations_augmented"</code> and <code>"hybrid"</code> are the same regression.</p></li>
 <li><p><code><a href="../reference/ik_phillips.html">ik_phillips()</a></code> accepts <code>robust_se</code> in upper or lower case and stops on anything it does not know. <code>"hac"</code> used to give OLS standard errors.</p></li>
@@ -69,7 +79,7 @@
 <li><p><code><a href="../reference/ik_decompose.html">ik_decompose()</a></code> warns when weights do not sum to 1, as <code><a href="../reference/ik_core.html">ik_core()</a></code> does, because contributions are then not weight times price change. The help page says so too.</p></li>
 <li><p><code>date_col</code> and <code>item_col</code> work with any column name. Any name other than “date” and “item” gave an error.</p></li>
 <li><p>Missing weights, data with no rows, a negative <code>lambda</code>, and constant forecasts or errors in <code><a href="../reference/ik_forecast_eval.html">ik_forecast_eval()</a></code> give a clear error.</p></li>
-<li><p>Help and README: <code><a href="../reference/ik_trend.html">ik_trend()</a></code> gives the monthly lambda of Ravn and Uhlig (2002), 129600, beside the default of 14400; <code><a href="../reference/ik_breakeven.html">ik_breakeven()</a></code> says that yields are in per cent; the README no longer calls the quarterly sample data monthly or says that <code>ons::ons_cpi()</code> returns components.</p></li>
+<li><p>Help and README: <code><a href="../reference/ik_trend.html">ik_trend()</a></code> gives the monthly lambda of Ravn and Uhlig (2002), 129600, beside the default of 14400; the README no longer calls the quarterly sample data monthly or says that <code>ons::ons_cpi()</code> returns components.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="input-that-is-now-refused-or-reported-development-version">Input that is now refused or reported<a class="anchor" aria-label="anchor" href="#input-that-is-now-refused-or-reported-development-version"></a></h3>
@@ -82,10 +92,9 @@
 </ul></div>
 <div class="section level3">
 <h3 id="printing-and-charts-development-version">Printing and charts<a class="anchor" aria-label="anchor" href="#printing-and-charts-development-version"></a></h3>
-<ul><li><p><code><a href="../reference/ik_breakeven.html">ik_breakeven()</a></code> with several yields and no maturity can be printed. It stopped with an error.</p></li>
-<li><p>Charts take your own title, axis labels and limits: <code>plot(x, main = "...")</code> was an error for every one of them. They also stay side by side after <code>par(mfrow = )</code>, which they reset.</p></li>
-<li><p>The core, comparison, diffusion and sticky-flexible charts accept years and text months. Years were drawn as days in 1970, and text stopped with an error.</p></li>
-<li><p>The breakeven chart sorts by maturity, legends no longer cover the data, and the decomposition chart’s labels are no longer cut off or overprinted.</p></li>
+<ul><li><p>Charts take your own title, axis labels and limits: <code>plot(x, main = "...")</code> was an error for every one of them. They also stay side by side after <code>par(mfrow = )</code>, which they reset.</p></li>
+<li><p>The core, comparison and diffusion charts accept years and text months. Years were drawn as days in 1970, and text stopped with an error.</p></li>
+<li><p>Legends no longer cover the data, and the decomposition chart’s labels are no longer cut off or overprinted.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="help-pages-development-version">Help pages<a class="anchor" aria-label="anchor" href="#help-pages-development-version"></a></h3>
@@ -101,10 +110,6 @@
 <li><p><code>forecast</code> added to Suggests for the cross-check tests.</p></li>
 <li><p>README: removed the link to the technical working paper, which was withdrawn from charlescoverdale.github.io on 5 December 2026 and now returns HTTP 404.</p></li>
 </ul></div>
-<div class="section level3">
-<h3 id="corrected-claims-about-sources-development-version">Corrected claims about sources<a class="anchor" aria-label="anchor" href="#corrected-claims-about-sources-development-version"></a></h3>
-<ul><li>The help for <code><a href="../reference/ik_sticky_flexible.html">ik_sticky_flexible()</a></code> said that it follows the Atlanta Fed’s method. The split of the CPI into sticky and flexible prices is Bryan and Meyer’s (2010), which the Atlanta Fed publishes; the function uses whatever split you supply.</li>
-</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.1" id="inflationkit-011">inflationkit 0.1.1<a class="anchor" aria-label="anchor" href="#inflationkit-011"></a></h2><p class="text-muted">CRAN release: 2026-11-01</p>
@@ -116,11 +121,11 @@
 <ul><li>Initial release.</li>
 <li>CPI component decomposition into weighted contributions via <code><a href="../reference/ik_decompose.html">ik_decompose()</a></code>.</li>
 <li>Core inflation measures (trimmed mean, weighted median, exclusion-based, asymmetric trim) via <code><a href="../reference/ik_core.html">ik_core()</a></code>, following Bryan and Cecchetti (1994).</li>
-<li>Sticky vs flexible price decomposition via <code><a href="../reference/ik_sticky_flexible.html">ik_sticky_flexible()</a></code>, based on Atlanta Fed methodology (Bils and Klenow, 2004).</li>
+<li>Sticky vs flexible price decomposition via <code>ik_sticky_flexible()</code>, based on Atlanta Fed methodology (Bils and Klenow, 2004).</li>
 <li>Inflation persistence estimation (sum of AR coefficients, half-life via companion matrix, largest root) via <code><a href="../reference/ik_persistence.html">ik_persistence()</a></code>.</li>
 <li>Diffusion indices via <code><a href="../reference/ik_diffusion.html">ik_diffusion()</a></code>.</li>
 <li>Phillips curve estimation (traditional, expectations-augmented, hybrid) via <code><a href="../reference/ik_phillips.html">ik_phillips()</a></code>. Newey-West HAC standard errors via <code>robust_se = "HAC"</code>.</li>
-<li>Breakeven inflation from nominal and real yields via <code><a href="../reference/ik_breakeven.html">ik_breakeven()</a></code>.</li>
+<li>Breakeven inflation from nominal and real yields via <code>ik_breakeven()</code>.</li>
 <li>Trend inflation extraction (Hodrick-Prescott filter with frequency-based lambda, Beveridge-Nelson decomposition, exponential smoothing, moving average) via <code><a href="../reference/ik_trend.html">ik_trend()</a></code>.</li>
 <li>Forecast evaluation (Mincer-Zarnowitz bias, Nordhaus efficiency, Diebold-Mariano test) via <code><a href="../reference/ik_forecast_eval.html">ik_forecast_eval()</a></code>.</li>
 <li>Side-by-side comparison of core inflation measures via <code><a href="../reference/ik_compare.html">ik_compare()</a></code>.</li>

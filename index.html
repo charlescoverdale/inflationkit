@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Inflation Decomposition, Core Measures, and Trend Estimation">
-<meta name="description" content="Tools for analysing inflation. Computes the contributions of price index components to the headline rate, core inflation (trimmed mean, weighted median, exclusion and asymmetric trim, see Bryan and Cecchetti (1993) &lt;doi:10.3386/w4303&gt;), sticky and flexible price inflation, diffusion indices, persistence, Phillips curves, breakeven rates, trend inflation (including the Hodrick-Prescott filter and the Beveridge-Nelson decomposition), and tests of forecasts. All functions are pure computation and work with price data from any source.">
-<meta property="og:description" content="Tools for analysing inflation. Computes the contributions of price index components to the headline rate, core inflation (trimmed mean, weighted median, exclusion and asymmetric trim, see Bryan and Cecchetti (1993) &lt;doi:10.3386/w4303&gt;), sticky and flexible price inflation, diffusion indices, persistence, Phillips curves, breakeven rates, trend inflation (including the Hodrick-Prescott filter and the Beveridge-Nelson decomposition), and tests of forecasts. All functions are pure computation and work with price data from any source.">
+<meta name="description" content="Tools for analysing inflation. Computes the contributions of price index components to the headline rate, core inflation (trimmed mean, weighted median, exclusion and asymmetric trim, see Bryan and Cecchetti (1993) &lt;doi:10.3386/w4303&gt;), diffusion indices, persistence, Phillips curves, trend inflation (including the Hodrick-Prescott filter and the Beveridge-Nelson decomposition), and tests of forecasts. All functions are pure computation and work with price data from any source.">
+<meta property="og:description" content="Tools for analysing inflation. Computes the contributions of price index components to the headline rate, core inflation (trimmed mean, weighted median, exclusion and asymmetric trim, see Bryan and Cecchetti (1993) &lt;doi:10.3386/w4303&gt;), diffusion indices, persistence, Phillips curves, trend inflation (including the Hodrick-Prescott filter and the Beveridge-Nelson decomposition), and tests of forecasts. All functions are pure computation and work with price data from any source.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -285,10 +285,6 @@
 <td><code><a href="reference/ik_diffusion.html">ik_diffusion()</a></code></td>
 <td>The share of the basket, or of the items, with rising prices</td>
 </tr>
-<tr>
-<td><code><a href="reference/ik_sticky_flexible.html">ik_sticky_flexible()</a></code></td>
-<td>Inflation for prices that change rarely and prices that change often, on a split you supply</td>
-</tr>
 </tbody>
 </table>
 </div>
@@ -342,10 +338,6 @@
 <td>Phillips curves: traditional, expectations-augmented or hybrid</td>
 </tr>
 <tr>
-<td><code><a href="reference/ik_breakeven.html">ik_breakeven()</a></code></td>
-<td>The inflation rate that bond yields imply</td>
-</tr>
-<tr>
 <td><code><a href="reference/ik_forecast_eval.html">ik_forecast_eval()</a></code></td>
 <td>Tests of forecasts: right on average, or better than a rival</td>
 </tr>
@@ -375,7 +367,7 @@
 </h3>
 <ul>
 <li>
-<code><a href="reference/ik_decompose.html">ik_decompose()</a></code>, <code><a href="reference/ik_core.html">ik_core()</a></code>, <code><a href="reference/ik_diffusion.html">ik_diffusion()</a></code> and <code><a href="reference/ik_sticky_flexible.html">ik_sticky_flexible()</a></code> take a table with the columns <code>date</code>, <code>item</code>, <code>weight</code> and <code>price_change</code>. If yours have other names, say so: <code>ik_core(mine, item_col = "category")</code>
+<code><a href="reference/ik_decompose.html">ik_decompose()</a></code>, <code><a href="reference/ik_core.html">ik_core()</a></code> and <code><a href="reference/ik_diffusion.html">ik_diffusion()</a></code> take a table with the columns <code>date</code>, <code>item</code>, <code>weight</code> and <code>price_change</code>. If yours have other names, say so: <code>ik_core(mine, item_col = "category")</code>
 </li>
 <li>Price changes and weights are proportions: 0.003 is 0.3 per cent. Weights should sum to 1 in each period; if not, they are rescaled with a warning</li>
 <li>The other functions take plain series, in per cent or proportions as you like</li>
@@ -452,7 +444,7 @@
 <div class="section level2">
 <h2 id="keywords">Keywords<a class="anchor" aria-label="anchor" href="#keywords"></a>
 </h2>
-<p>inflation, consumer prices, CPI, core inflation, trimmed mean, weighted median, inflation decomposition, diffusion index, inflation persistence, Phillips curve, breakeven inflation, trend inflation, forecast evaluation, monetary policy</p>
+<p>inflation, consumer prices, CPI, core inflation, trimmed mean, weighted median, inflation decomposition, diffusion index, inflation persistence, Phillips curve, trend inflation, forecast evaluation, monetary policy</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
