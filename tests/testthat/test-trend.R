@@ -264,4 +264,31 @@ test_that("a seasonal swing that does not die out gives a trend and a warning", 
   # The trend rises by 0.2 a period, without the swings
   expect_equal(mean(diff(tr$trend), na.rm = TRUE), 0.2, tolerance = 0.02)
   expect_lt(sd(diff(tr$trend), na.rm = TRUE), 0.05)
+  # By the year there is no season, so the same swing leaves no trend
+  expect_error(ik_trend(x, method = "beveridge_nelson", frequency = "annual"), "does not settle down")
+})
+
+test_that("a swing of more than a year that does not die out is not taken for a season", {
+  # Ten periods from peak to peak: seasonal by the month, and not by the quarter
+  set.seed(1)
+  x <- cumsum(0.2 + 0.5 * 1.002^(1:120) * cos(2 * pi * (1:120) / 10) + rnorm(120, sd = 0.01))
+  expect_error(ik_trend(x, method = "beveridge_nelson"), "does not settle down")
+  expect_warning(ik_trend(x, method = "beveridge_nelson", frequency = "monthly"), "season")
+})
+
+test_that("a trend far beyond the data comes with a warning", {
+  # UK inflation, June 2012 to May 2022 (ONS, series D7G7)
+  uk <- c(
+    2.4, 2.6, 2.5, 2.2, 2.7, 2.7, 2.7, 2.7, 2.8, 2.8, 2.4, 2.7, 2.9, 2.8, 2.7, 2.7, 2.2,
+    2.1, 2, 1.9, 1.7, 1.6, 1.8, 1.5, 1.9, 1.6, 1.5, 1.2, 1.3, 1, 0.5, 0.3, 0, 0, -0.1, 0.1,
+    0, 0.1, 0, -0.1, -0.1, 0.1, 0.2, 0.3, 0.3, 0.5, 0.3, 0.3, 0.5, 0.6, 0.6, 1, 0.9, 1.2,
+    1.6, 1.8, 2.3, 2.3, 2.7, 2.9, 2.6, 2.6, 2.9, 3, 3, 3.1, 3, 3, 2.7, 2.5, 2.4, 2.4, 2.4,
+    2.5, 2.7, 2.4, 2.4, 2.3, 2.1, 1.8, 1.9, 1.9, 2.1, 2, 2, 2.1, 1.7, 1.7, 1.5, 1.5, 1.3,
+    1.8, 1.7, 1.5, 0.8, 0.5, 0.6, 1, 0.2, 0.5, 0.7, 0.3, 0.6, 0.7, 0.4, 0.7, 1.5, 2.1, 2.5,
+    2, 3.2, 3.1, 4.2, 5.1, 5.4, 5.5, 6.2, 7, 9, 9.1
+  )
+  expect_warning(tr <- ik_trend(uk, method = "beveridge_nelson", frequency = "monthly"), "far beyond the data")
+  expect_lt(tail(tr$trend, 1), min(uk) - 100)
+  # Up to the end of 2019 the same series is well behaved
+  expect_no_warning(ik_trend(uk[1:91], method = "beveridge_nelson", frequency = "monthly"))
 })

@@ -20,7 +20,8 @@ ik_trend(
 
 \item{frequency}{Character. Data frequency: \code{"quarterly"} (default),
 \code{"monthly"}, or \code{"annual"}. Used to set the HP filter lambda (when
-\code{lambda = NULL}) and moving average window (when \code{window = NULL}).}
+\code{lambda = NULL}) and moving average window (when \code{window = NULL}), and to tell a
+seasonal swing from a longer one in the Beveridge-Nelson trend.}
 
 \item{lambda}{Numeric or \code{NULL}. Smoothing parameter for the HP filter. If
 \code{NULL}, defaults based on \code{frequency}: 6.25 for annual, 1600 for
@@ -58,10 +59,12 @@ exponential smoothing, or centred moving average.
 \details{
 The Beveridge-Nelson trend is where the series is heading: its value now plus all
 the changes still to come, as an autoregression of the changes predicts them. If
-the predicted changes grow in one direction there is no such place, and the function
-stops with an error. That can happen when a short series ends in a surge, as UK
-inflation from 2017 to July 2022 does. If they swing back and forth without dying
-out, which is common in data with a seasonal pattern, there is a warning.
+the predicted changes do not die out there is no such place, and the function stops
+with an error. That can happen when a short series ends in a surge, as UK inflation
+from 2017 to July 2022 does. If they only swing back and forth within the year, which
+is common in data with a seasonal pattern, there is a trend and a warning. When they
+die out very slowly the trend exists but can be absurd. There is a warning if it goes
+further beyond the data than the data's own range.
 
 The parameter of the exponential smoothing is searched for between 0.01 and 0.99,
 so a value of 0.99 is the limit and not an estimate.

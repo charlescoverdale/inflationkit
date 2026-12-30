@@ -9,7 +9,8 @@
 #'   `"exponential_smooth"`, or `"moving_average"`.
 #' @param frequency Character. Data frequency: `"quarterly"` (default),
 #'   `"monthly"`, or `"annual"`. Used to set the HP filter lambda (when
-#'   `lambda = NULL`) and moving average window (when `window = NULL`).
+#'   `lambda = NULL`) and moving average window (when `window = NULL`), and to tell a
+#'   seasonal swing from a longer one in the Beveridge-Nelson trend.
 #' @param lambda Numeric or `NULL`. Smoothing parameter for the HP filter. If
 #'   `NULL`, defaults based on `frequency`: 6.25 for annual, 1600 for
 #'   quarterly (Hodrick and Prescott, 1997), or 14400 for monthly, a common
@@ -25,10 +26,12 @@
 #' @details
 #' The Beveridge-Nelson trend is where the series is heading: its value now plus all
 #' the changes still to come, as an autoregression of the changes predicts them. If
-#' the predicted changes grow in one direction there is no such place, and the function
-#' stops with an error. That can happen when a short series ends in a surge, as UK
-#' inflation from 2017 to July 2022 does. If they swing back and forth without dying
-#' out, which is common in data with a seasonal pattern, there is a warning.
+#' the predicted changes do not die out there is no such place, and the function stops
+#' with an error. That can happen when a short series ends in a surge, as UK inflation
+#' from 2017 to July 2022 does. If they only swing back and forth within the year, which
+#' is common in data with a seasonal pattern, there is a trend and a warning. When they
+#' die out very slowly the trend exists but can be absurd. There is a warning if it goes
+#' further beyond the data than the data's own range.
 #'
 #' The parameter of the exponential smoothing is searched for between 0.01 and 0.99,
 #' so a value of 0.99 is the limit and not an estimate.
@@ -87,7 +90,7 @@ ik_trend <- function(x,
 
   result <- switch(method,
     hp = .trend_hp(x, lambda, frequency),
-    beveridge_nelson = .trend_bn(x),
+    beveridge_nelson = .trend_bn(x, frequency),
     exponential_smooth = .trend_es(x),
     moving_average = .trend_ma(x, window, frequency)
   )
@@ -145,7 +148,7 @@ ik_trend <- function(x,
 #' Computes the BN trend by fitting an AR(p) to first differences and
 #' calculating expected future cumulative changes via the companion form.
 #' @noRd
-.trend_bn <- function(x) {
+.trend_bn <- function(x, frequency) {
   n <- length(x)
 
   # Step 1: Compute first differences
@@ -163,23 +166,23 @@ ik_trend <- function(x,
 
   ar_coefs <- .fit_ar(dx, p)
 
-  # Step 3: The expected changes only add up to something if they die out. With a
-  # positive root of 1 or more they grow in one direction. The formula below still gives
-  # a number, and it means nothing
+  # Step 3: The expected changes only add up to something if they die out. With a root
+  # of 1 or more they do not. The formula below still gives a number, and it means nothing.
+  # The exception is a swing that is over within a year: it adds up to about nothing over
+  # each cycle, so the formula gives a sensible trend
   roots <- .ar_roots(ar_coefs)
-  root <- max(Mod(roots))
-  one_way <- abs(Im(roots)) < 1e-8 & Re(roots) >= 1 - 1e-8
-  if (any(one_way)) {
-    root <- max(Re(roots[one_way]))
+  roots <- roots[Mod(roots) >= 1 - 1e-8]
+  periods <- 2 * pi / abs(Arg(roots)) # Inf for a positive root: no swing at all
+  seasonal <- round(periods) <= c(annual = 1, quarterly = 4, monthly = 12)[[frequency]]
+  if (any(!seasonal)) {
+    root <- max(Mod(roots[!seasonal]))
     cli_abort(c(
       "The Beveridge-Nelson trend is not defined for this series.",
       "x" = "The equation for its changes does not settle down (largest root {format(round(root, 3), nsmall = 3)}).",
-      "i" = "This happens when a short series ends in a surge. Use more years, or another {.arg method}."
+      "i" = "This happens when a short series has a surge in it. Use more years, or another {.arg method}."
     ))
   }
-  # Any other root of 1 or more is a swing back and forth, which adds up to about
-  # nothing over each cycle, so the formula gives a sensible trend
-  if (root >= 1 - 1e-8) {
+  if (length(roots) > 0L) {
     cli_warn(c(
       "The changes in this series swing back and forth, and the swings do not die out.",
       "i" = "That is common in data with a seasonal pattern. Adjust the series for the season first."
@@ -216,6 +219,16 @@ ik_trend <- function(x,
     # State vector: the last p deviations, most recent first
     s_t <- dev[(t - 1L):(t - p)]
     trend[t] <- x[t] + sum(G[1, ] * s_t)
+  }
+
+  # Changes that die out very slowly add up to a very large number
+  beyond <- pmax(min(x) - trend, trend - max(x))
+  if (max(beyond, na.rm = TRUE) > diff(range(x))) {
+    far <- trend[which.max(beyond)]
+    cli_warn(c(
+      "The Beveridge-Nelson trend goes far beyond the data: it reaches {format(far, digits = 3)}, and the data run from {format(min(x), digits = 3)} to {format(max(x), digits = 3)}.",
+      "i" = "The changes in this series take very long to settle down. Use more years, or another {.arg method}."
+    ))
   }
 
   list(trend = as.numeric(trend), lambda = NULL, window = NULL, alpha = NULL)

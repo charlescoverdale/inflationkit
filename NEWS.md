@@ -11,10 +11,13 @@
 ## Corrections from the last check
 
 * `ik_trend(method = "beveridge_nelson")` stops if the predicted changes in the series
-  grow in one direction, because the trend is then not defined, and warns if they swing
-  back and forth without dying out, which points to a seasonal pattern. It returned a number that
+  do not die out, because the trend is then not defined. It returned a number that
   meant nothing: UK inflation from January 2017 to July 2022, which ended at 10.1%,
-  had a "trend" of -65.9%. The figures in the paper are not affected.
+  had a "trend" of -65.9%. If the changes only swing within the year, as in data with a
+  seasonal pattern, there is a trend and a warning: set `frequency` so that the function
+  knows how long a year is. There is also a warning when the trend goes far beyond the
+  data. For UK inflation from June 2012 to May 2022 it ends at -149. The figures in the
+  paper are not affected.
 
 * The printed verdict of `ik_persistence()` says that it is a rule of thumb, and the
   help says that the three methods can disagree about the same series.

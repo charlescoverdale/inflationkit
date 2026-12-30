@@ -280,7 +280,7 @@ save_figure("fig4_phillips.pdf", fig4)
 
 # ---- Figure 5: trend ---------------------------------------------------------
 hp <- ik_trend(y, "hp", frequency = "monthly", lambda = 129600)
-bn <- ik_trend(y, "beveridge_nelson")
+bn <- ik_trend(y, "beveridge_nelson", frequency = "monthly")
 lines5 <- data.frame(
   date = rep(since97$date, 3),
   value = c(y, hp$trend, bn$trend),

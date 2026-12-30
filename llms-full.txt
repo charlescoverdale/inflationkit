@@ -543,7 +543,7 @@ ik_trend(
 
 - `x`: Numeric vector. An inflation time series.
 - `method`: Character. One of `"hp"`, `"beveridge_nelson"`, `"exponential_smooth"`, or `"moving_average"`.
-- `frequency`: Character. Data frequency: `"quarterly"` (default), `"monthly"`, or `"annual"`. Used to set the HP filter lambda (when `lambda = NULL`) and moving average window (when `window = NULL`).
+- `frequency`: Character. Data frequency: `"quarterly"` (default), `"monthly"`, or `"annual"`. Used to set the HP filter lambda (when `lambda = NULL`) and moving average window (when `window = NULL`), and to tell a seasonal swing from a longer one in the Beveridge-Nelson trend.
 - `lambda`: Numeric or `NULL`. Smoothing parameter for the HP filter. If `NULL`, defaults based on `frequency`: 6.25 for annual, 1600 for quarterly (Hodrick and Prescott, 1997), or 14400 for monthly, a common convention (1600 times the square of 3). The annual value follows Ravn and Uhlig (2002), whose rule gives 129600 for monthly data: set `lambda = 129600` for a monthly trend as smooth as the quarterly and annual defaults.
 - `window`: Integer or `NULL`. Window size for the moving average method. Defaults to 4 for quarterly, 12 for monthly, or 3 for annual. An even window covers `window + 1` periods, with half weight on the first and last, so that it is centred (a 2 x 4 average for quarterly data).
 
