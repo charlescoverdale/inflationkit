@@ -104,8 +104,10 @@ order is compared on the same observations (those left after the first
 <dt>interpretation</dt>
 <dd><p>Character. A plain-language interpretation
 ("High persistence", "Moderate persistence", or "Low persistence"). The
-cut-offs, given in the text, are rules of thumb and take no account of
-whether the data are monthly, quarterly or annual.</p></dd>
+cut-offs, given in the text, are rules of thumb without a source. They take
+no account of whether the data are monthly, quarterly or annual, and they
+differ between the methods: an AR(1) with a coefficient of 0.82 is "high" by
+the sum, "moderate" by the root and "low" by the half-life. Report <code>value</code>.</p></dd>
 
 
 </dl></div>
@@ -142,7 +144,7 @@ Working Paper No. 371.
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Method: Sum of AR Coefficients</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> AR order: 1</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Persistence value: 0.647</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Moderate persistence (sum of AR coefficients 0.5 to 0.8)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Moderate persistence (sum of AR coefficients 0.5 to 0.8), by a rule of thumb</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">p_hl</span> <span class="op">&lt;-</span> <span class="fu">ik_persistence</span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">inflation</span>, method <span class="op">=</span> <span class="st">"half_life"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">p_hl</span><span class="op">)</span></span></span>
@@ -151,7 +153,7 @@ Working Paper No. 371.
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Method: Half-Life</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> AR order: 1</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Persistence value: 1.592</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Low persistence (half-life &lt; 4 periods)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Low persistence (half-life &lt; 4 periods), by a rule of thumb</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

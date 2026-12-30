@@ -70,7 +70,8 @@ exponential smoothing, or centred moving average.</p>
 <dt id="arg-frequency">frequency<a class="anchor" aria-label="anchor" href="#arg-frequency"></a></dt>
 <dd><p>Character. Data frequency: <code>"quarterly"</code> (default),
 <code>"monthly"</code>, or <code>"annual"</code>. Used to set the HP filter lambda (when
-<code>lambda = NULL</code>) and moving average window (when <code>window = NULL</code>).</p></dd>
+<code>lambda = NULL</code>) and moving average window (when <code>window = NULL</code>), and to tell a
+seasonal swing from a longer one in the Beveridge-Nelson trend.</p></dd>
 
 
 <dt id="arg-lambda">lambda<a class="anchor" aria-label="anchor" href="#arg-lambda"></a></dt>
@@ -118,6 +119,19 @@ trend).</p></dd>
 
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The Beveridge-Nelson trend is where the series is heading: its value now plus all
+the changes still to come, as an autoregression of the changes predicts them. If
+the predicted changes do not die out there is no such place, and the function stops
+with an error. That can happen when a short series ends in a surge, as UK inflation
+from 2017 to July 2022 does. If they only swing back and forth within the year, which
+is common in data with a seasonal pattern, there is a trend and a warning. When they
+die out very slowly the trend exists but can be absurd. There is a warning if it goes
+further beyond the data than the data's own range.</p>
+<p>The parameter of the exponential smoothing is searched for between 0.01 and 0.99,
+so a value of 0.99 is the limit and not an estimate.</p>
+    </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Beveridge, S. and Nelson, C. R. (1981). "A New Approach to Decomposition of

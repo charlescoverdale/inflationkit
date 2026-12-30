@@ -31,7 +31,8 @@ ik_trend(
 
   Character. Data frequency: `"quarterly"` (default), `"monthly"`, or
   `"annual"`. Used to set the HP filter lambda (when `lambda = NULL`)
-  and moving average window (when `window = NULL`).
+  and moving average window (when `window = NULL`), and to tell a
+  seasonal swing from a longer one in the Beveridge-Nelson trend.
 
 - lambda:
 
@@ -83,6 +84,21 @@ An S3 object of class `"ik_trend"` with elements:
 - original:
 
   Numeric vector. The original series.
+
+## Details
+
+The Beveridge-Nelson trend is where the series is heading: its value now
+plus all the changes still to come, as an autoregression of the changes
+predicts them. If the predicted changes do not die out there is no such
+place, and the function stops with an error. That can happen when a
+short series ends in a surge, as UK inflation from 2017 to July 2022
+does. If they only swing back and forth within the year, which is common
+in data with a seasonal pattern, there is a trend and a warning. When
+they die out very slowly the trend exists but can be absurd. There is a
+warning if it goes further beyond the data than the data's own range.
+
+The parameter of the exponential smoothing is searched for between 0.01
+and 0.99, so a value of 0.99 is the limit and not an estimate.
 
 ## References
 

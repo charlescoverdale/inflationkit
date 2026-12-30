@@ -11,6 +11,27 @@
   it almost always rejected good ones. To test one series of forecasts,
   use `test = "bias"`.
 
+### Corrections from the last check
+
+- `ik_trend(method = "beveridge_nelson")` stops if the predicted changes
+  in the series do not die out, because the trend is then not defined.
+  It returned a number that meant nothing: UK inflation from January
+  2017 to July 2022, which ended at 10.1%, had a “trend” of -65.9%. If
+  the changes only swing within the year, as in data with a seasonal
+  pattern, there is a trend and a warning: set `frequency` so that the
+  function knows how long a year is. There is also a warning when the
+  trend goes far beyond the data. For UK inflation from June 2012 to May
+  2022 it ends at -149. The figures in the paper are not affected.
+
+- The printed verdict of
+  [`ik_persistence()`](https://charlescoverdale.github.io/inflationkit/reference/ik_persistence.md)
+  says that it is a rule of thumb, and the help says that the three
+  methods can disagree about the same series.
+
+- The paper no longer lists a test for serially correlated errors, which
+  the package does not have, and says which variance the Diebold-Mariano
+  test uses.
+
 ### Results that change
 
 These came from an audit of every exported function against independent

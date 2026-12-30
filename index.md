@@ -139,7 +139,7 @@ sort(round(100 * tapply(year$contribution, year$item, sum), 2), decreasing = TRU
 #>                 Health        Household goods               Clothing 
 #>                   0.10                   0.07                   0.05
 
-# plot(drivers) draws a quick version of this chart
+# plot(drivers) shows the contributions month by month
 ```
 
 ![Bar chart of how much each of the 12 divisions added to UK consumer
@@ -223,7 +223,7 @@ half_life
 #> * Method: Half-Life
 #> * AR order: 4
 #> * Persistence value: 25.7094
-#> * High persistence (half-life > 12 periods)
+#> * High persistence (half-life > 12 periods), by a rule of thumb
 ```
 
 About two years. Some of that is built in, because each 12-month rate

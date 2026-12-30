@@ -70,8 +70,11 @@ An S3 object of class `"ik_persistence"` with elements:
 
   Character. A plain-language interpretation ("High persistence",
   "Moderate persistence", or "Low persistence"). The cut-offs, given in
-  the text, are rules of thumb and take no account of whether the data
-  are monthly, quarterly or annual.
+  the text, are rules of thumb without a source. They take no account of
+  whether the data are monthly, quarterly or annual, and they differ
+  between the methods: an AR(1) with a coefficient of 0.82 is "high" by
+  the sum, "moderate" by the root and "low" by the half-life. Report
+  `value`.
 
 ## Details
 
@@ -111,7 +114,7 @@ print(p)
 #> • Method: Sum of AR Coefficients
 #> • AR order: 1
 #> • Persistence value: 0.647
-#> • Moderate persistence (sum of AR coefficients 0.5 to 0.8)
+#> • Moderate persistence (sum of AR coefficients 0.5 to 0.8), by a rule of thumb
 
 p_hl <- ik_persistence(data$inflation, method = "half_life")
 print(p_hl)
@@ -120,5 +123,5 @@ print(p_hl)
 #> • Method: Half-Life
 #> • AR order: 1
 #> • Persistence value: 1.592
-#> • Low persistence (half-life < 4 periods)
+#> • Low persistence (half-life < 4 periods), by a rule of thumb
 ```
