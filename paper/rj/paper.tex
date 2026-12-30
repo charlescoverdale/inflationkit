@@ -11,11 +11,10 @@ contributions of its components, computes four core measures (trimmed
 mean, weighted median, exclusion and asymmetric trim), measures
 persistence and the half-life of a shock, fits Phillips curves with
 standard errors that allow for serial correlation, estimates trend
-inflation, computes breakeven rates, and tests forecasts for bias,
-serially correlated errors and relative accuracy. The functions take
-plain numbers, so prices from any statistical agency can be used. The
-paper describes the methods and applies them to UK consumer prices from
-2015 to 2026.
+inflation, computes breakeven rates, and tests forecasts for bias and
+relative accuracy. The functions take plain numbers, so prices from any
+statistical agency can be used. The paper describes the methods and
+applies them to UK consumer prices from 2015 to 2026.
 }
 
 \subsection{Introduction}\label{introduction}
@@ -226,8 +225,8 @@ also use an expectations series that the user supplies. The idea goes
 back to \citet{phillips1958relation}, with expectations added by
 \citet{phelps1967phillips} and \citet{friedman1968role}. Standard errors
 can be ordinary, robust to unequal variance \citep{mackinnon1985some},
-or robust to serial correlation too, with the same estimator as the
-forecast tests below \citep{lazarus2018har}.
+or robust to serial correlation too, with the same estimator as the bias
+test below \citep{lazarus2018har}.
 
 For the UK, Figure \ref{fig:phillips} shows quarterly inflation over the
 year against unemployment. With four lags of inflation and 115 quarters
@@ -287,12 +286,14 @@ squared errors of two forecasts, with the small-sample correction of
 
 The \code{horizon} argument matters. Forecasts for a year ahead made
 every month have errors that overlap, so ordinary standard errors are
-too small. For horizons above one the first two tests use the estimator
-and critical values recommended by \citet{lazarus2018har}. In
-simulations with 100 forecasts, tests at the 5 per cent level then
-reject a good forecast 7 to 13 per cent of the time at a horizon of 4
-and 7 to 17 per cent at a horizon of 12. That is still too often, but
-version 0.1.1 did so 24 to 75 per cent of the time in the bias test.
+too small. For horizons above one the bias test uses the estimator and
+critical values recommended by \citet{lazarus2018har}, and the
+Diebold-Mariano test the variance of the original paper, which allows
+for the overlap too. In simulations with 100 forecasts, the bias test at
+the 5 per cent level then rejects a good forecast 7 to 13 per cent of
+the time at a horizon of 4 and 7 to 17 per cent at a horizon of 12. That
+is still too often, but version 0.1.1 did so 24 to 75 per cent of the
+time.
 
 As an example, take inflation a year earlier as the forecast for each
 month from 2005 (263 forecasts, Figure \ref{fig:forecast}). The slope is

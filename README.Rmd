@@ -160,7 +160,7 @@ drivers <- ik_decompose(uk)
 year <- subset(drivers$contributions, date > as.Date("2025-11-01"))
 sort(round(100 * tapply(year$contribution, year$item, sum), 2), decreasing = TRUE)
 
-# plot(drivers) draws a quick version of this chart
+# plot(drivers) shows the contributions month by month
 ```
 
 ```{r uk-decompose, echo = FALSE, fig.cap = "", fig.alt = "Bar chart of how much each of the 12 divisions added to UK consumer price inflation over the year to November 2026. Transport added the most, then housing and fuels. Clothing added the least."}

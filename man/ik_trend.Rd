@@ -55,6 +55,16 @@ Extracts the trend component from an inflation series using one of four
 methods: Hodrick-Prescott filter, Beveridge-Nelson decomposition,
 exponential smoothing, or centred moving average.
 }
+\details{
+The Beveridge-Nelson trend is where the series is heading: its value now plus all
+the changes still to come, as an autoregression of the changes predicts them. If
+the predicted changes do not die out there is no such place, and the function
+stops with an error. That can happen when a short series ends in a surge, as UK
+inflation from 2017 to July 2022 does.
+
+The parameter of the exponential smoothing is searched for between 0.01 and 0.99,
+so a value of 0.99 is the limit and not an estimate.
+}
 \examples{
 data <- ik_sample_data("headline")
 tr <- ik_trend(data$inflation, method = "hp")

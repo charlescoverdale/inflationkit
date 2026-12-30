@@ -245,3 +245,13 @@ test_that("an even moving-average window is centred", {
   expect_no_error(plot(tr))
   expect_message(print(tr), "Mean trend: 10.5")
 })
+
+test_that("the Beveridge-Nelson trend stops when the predicted changes do not die out", {
+  # The changes grow by a tenth each period, so there is no level to head for
+  set.seed(1)
+  growing <- 2 + cumsum(0.01 * 1.1^(1:60) + rnorm(60, 0, 1e-4))
+  expect_error(ik_trend(growing, "beveridge_nelson"), "does not settle down")
+  set.seed(1)
+  settled <- 2 + cumsum(as.numeric(arima.sim(list(ar = 0.5), 80, sd = 0.1)))
+  expect_no_error(ik_trend(settled, "beveridge_nelson"))
+})

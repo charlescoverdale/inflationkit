@@ -39,8 +39,10 @@
 #'   \item{ar_coefficients}{Numeric vector. The estimated AR coefficients.}
 #'   \item{interpretation}{Character. A plain-language interpretation
 #'     ("High persistence", "Moderate persistence", or "Low persistence"). The
-#'     cut-offs, given in the text, are rules of thumb and take no account of
-#'     whether the data are monthly, quarterly or annual.}
+#'     cut-offs, given in the text, are rules of thumb without a source. They take
+#'     no account of whether the data are monthly, quarterly or annual, and they
+#'     differ between the methods: an AR(1) with a coefficient of 0.82 is "high" by
+#'     the sum, "moderate" by the root and "low" by the half-life. Report `value`.}
 #' }
 #'
 #' @references
@@ -254,7 +256,7 @@ print.ik_persistence <- function(x, ...) {
     "*" = "Method: {method_label}",
     "*" = "AR order: {x$ar_order}",
     "*" = "Persistence value: {round(x$value, 4)}",
-    "*" = "{x$interpretation}"
+    "*" = "{x$interpretation}, by a rule of thumb"
   ))
   invisible(x)
 }
