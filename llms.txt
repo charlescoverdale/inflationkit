@@ -66,15 +66,16 @@ contributions, core inflation, persistence and the trend.
 
 ``` r
 
-install.packages("inflationkit")
-
-# Or install the development version from GitHub
+# The version this page describes
 # install.packages("devtools")
 devtools::install_github("charlescoverdale/inflationkit")
+
+# The version on CRAN
+install.packages("inflationkit")
 ```
 
-This page describes the development version, and some results differ
-from the version on CRAN: see the [change
+The examples on this page need the version on GitHub, and some of its
+results differ from the one on CRAN: see the [change
 log](https://charlescoverdale.github.io/inflationkit/news/).
 
 ## Examples
