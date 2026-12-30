@@ -69,13 +69,14 @@ contributions, core inflation, persistence and the trend.
 # The version this page describes
 # install.packages("devtools")
 devtools::install_github("charlescoverdale/inflationkit")
+devtools::install_github("charlescoverdale/ons")   # for the UK prices in the examples
 
 # The version on CRAN
 install.packages("inflationkit")
 ```
 
-The examples on this page need the version on GitHub, and some of its
-results differ from the one on CRAN: see the [change
+The examples on this page need the versions on GitHub, and some of
+`inflationkit`’s results differ from the one on CRAN: see the [change
 log](https://charlescoverdale.github.io/inflationkit/news/).
 
 ## Examples
@@ -84,7 +85,7 @@ log](https://charlescoverdale.github.io/inflationkit/news/).
 
 The Office for National Statistics splits UK consumer prices into 12
 divisions. This builds the table that most functions need, one row per
-item and month, with the [ons](https://CRAN.R-project.org/package=ons)
+item and month, with the [ons](https://github.com/charlescoverdale/ons)
 package:
 
 ``` r

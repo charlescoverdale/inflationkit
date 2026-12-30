@@ -99,10 +99,11 @@
 <code class="sourceCode R"><span><span class="co"># The version this page describes</span></span>
 <span><span class="co"># install.packages("devtools")</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"charlescoverdale/inflationkit"</span><span class="op">)</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"charlescoverdale/ons"</span><span class="op">)</span>   <span class="co"># for the UK prices in the examples</span></span>
 <span></span>
 <span><span class="co"># The version on CRAN</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"inflationkit"</span><span class="op">)</span></span></code></pre></div>
-<p>The examples on this page need the version on GitHub, and some of its results differ from the one on CRAN: see the <a href="https://charlescoverdale.github.io/inflationkit/news/">change log</a>.</p>
+<p>The examples on this page need the versions on GitHub, and some of <code>inflationkit</code>’s results differ from the one on CRAN: see the <a href="https://charlescoverdale.github.io/inflationkit/news/">change log</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="examples">Examples<a class="anchor" aria-label="anchor" href="#examples"></a>
@@ -110,7 +111,7 @@
 <div class="section level3">
 <h3 id="id_1-what-is-driving-inflation">1. What is driving inflation?<a class="anchor" aria-label="anchor" href="#id_1-what-is-driving-inflation"></a>
 </h3>
-<p>The Office for National Statistics splits UK consumer prices into 12 divisions. This builds the table that most functions need, one row per item and month, with the <a href="https://CRAN.R-project.org/package=ons" class="external-link">ons</a> package:</p>
+<p>The Office for National Statistics splits UK consumer prices into 12 divisions. This builds the table that most functions need, one row per item and month, with the <a href="https://github.com/charlescoverdale/ons" class="external-link">ons</a> package:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/inflationkit/">inflationkit</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/ons/" class="external-link">ons</a></span><span class="op">)</span></span>
