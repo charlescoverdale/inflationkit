@@ -25,9 +25,10 @@
 #' @details
 #' The Beveridge-Nelson trend is where the series is heading: its value now plus all
 #' the changes still to come, as an autoregression of the changes predicts them. If
-#' the predicted changes do not die out there is no such place, and the function
+#' the predicted changes grow in one direction there is no such place, and the function
 #' stops with an error. That can happen when a short series ends in a surge, as UK
-#' inflation from 2017 to July 2022 does.
+#' inflation from 2017 to July 2022 does. If they swing back and forth without dying
+#' out, which is common in data with a seasonal pattern, there is a warning.
 #'
 #' The parameter of the exponential smoothing is searched for between 0.01 and 0.99,
 #' so a value of 0.99 is the limit and not an estimate.
@@ -162,14 +163,26 @@ ik_trend <- function(x,
 
   ar_coefs <- .fit_ar(dx, p)
 
-  # Step 3: The expected changes only add up to something if they die out. With a root
-  # of 1 or more the formula below still gives a number, and it means nothing
-  root <- .largest_root(ar_coefs)
-  if (root >= 1 - 1e-8) {
+  # Step 3: The expected changes only add up to something if they die out. With a
+  # positive root of 1 or more they grow in one direction. The formula below still gives
+  # a number, and it means nothing
+  roots <- .ar_roots(ar_coefs)
+  root <- max(Mod(roots))
+  one_way <- abs(Im(roots)) < 1e-8 & Re(roots) >= 1 - 1e-8
+  if (any(one_way)) {
+    root <- max(Re(roots[one_way]))
     cli_abort(c(
       "The Beveridge-Nelson trend is not defined for this series.",
       "x" = "The equation for its changes does not settle down (largest root {format(round(root, 3), nsmall = 3)}).",
       "i" = "This happens when a short series ends in a surge. Use more years, or another {.arg method}."
+    ))
+  }
+  # Any other root of 1 or more is a swing back and forth, which adds up to about
+  # nothing over each cycle, so the formula gives a sensible trend
+  if (root >= 1 - 1e-8) {
+    cli_warn(c(
+      "The changes in this series swing back and forth, and the swings do not die out.",
+      "i" = "That is common in data with a seasonal pattern. Adjust the series for the season first."
     ))
   }
 

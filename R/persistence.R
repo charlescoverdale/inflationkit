@@ -163,12 +163,14 @@ ik_persistence <- function(x,
 
 #' Largest eigenvalue of the companion matrix, in absolute value
 #' @noRd
-.largest_root <- function(phi) {
+.largest_root <- function(phi) max(Mod(.ar_roots(phi)))
+
+.ar_roots <- function(phi) {
   p <- length(phi)
   companion <- matrix(0, p, p)
   companion[1L, ] <- phi
   if (p > 1L) companion[cbind(2:p, 1:(p - 1L))] <- 1
-  max(Mod(eigen(companion, only.values = TRUE)$values))
+  eigen(companion, only.values = TRUE)$values
 }
 
 #' Half-life of a unit shock, from the impulse response

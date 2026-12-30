@@ -255,3 +255,13 @@ test_that("the Beveridge-Nelson trend stops when the predicted changes do not di
   settled <- 2 + cumsum(as.numeric(arima.sim(list(ar = 0.5), 80, sd = 0.1)))
   expect_no_error(ik_trend(settled, "beveridge_nelson"))
 })
+
+test_that("a seasonal swing that does not die out gives a trend and a warning", {
+  # Up and down in turn by slightly more each time, around a steady rise of 0.2
+  set.seed(1)
+  x <- cumsum(0.2 + 0.5 * (-1.002)^(1:120) + rnorm(120, sd = 0.01))
+  expect_warning(tr <- ik_trend(x, method = "beveridge_nelson"), "season")
+  # The trend rises by 0.2 a period, without the swings
+  expect_equal(mean(diff(tr$trend), na.rm = TRUE), 0.2, tolerance = 0.02)
+  expect_lt(sd(diff(tr$trend), na.rm = TRUE), 0.05)
+})

@@ -58,9 +58,10 @@ exponential smoothing, or centred moving average.
 \details{
 The Beveridge-Nelson trend is where the series is heading: its value now plus all
 the changes still to come, as an autoregression of the changes predicts them. If
-the predicted changes do not die out there is no such place, and the function
+the predicted changes grow in one direction there is no such place, and the function
 stops with an error. That can happen when a short series ends in a surge, as UK
-inflation from 2017 to July 2022 does.
+inflation from 2017 to July 2022 does. If they swing back and forth without dying
+out, which is common in data with a seasonal pattern, there is a warning.
 
 The parameter of the exponential smoothing is searched for between 0.01 and 0.99,
 so a value of 0.99 is the limit and not an estimate.

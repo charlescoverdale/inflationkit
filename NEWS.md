@@ -11,7 +11,8 @@
 ## Corrections from the last check
 
 * `ik_trend(method = "beveridge_nelson")` stops if the predicted changes in the series
-  do not die out, because the trend is then not defined. It returned a number that
+  grow in one direction, because the trend is then not defined, and warns if they swing
+  back and forth without dying out, which points to a seasonal pattern. It returned a number that
   meant nothing: UK inflation from January 2017 to July 2022, which ended at 10.1%,
   had a "trend" of -65.9%. The figures in the paper are not affected.
 
