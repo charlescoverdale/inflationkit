@@ -9,6 +9,6 @@
 #'   abline barplot text rect box arrows
 #' @importFrom stats lm residuals var ar cov rnorm quantile coef confint
 #'   fitted predict acf na.omit embed weighted.mean median optim
-#'   as.formula cor model.matrix pf pnorm pt sd setNames vcov
+#'   as.formula model.matrix pf pnorm pt sd vcov
 #' @importFrom utils tail
 NULL

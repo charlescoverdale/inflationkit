@@ -7,6 +7,9 @@
 | `ik_breakeven()` | The nominal yield less the real one |
 | `ik_sticky_flexible()` | `ik_core(method = "exclusion")` twice: leave out the sticky items, then the flexible ones |
 
+`ik_core()` stops if a period has no items left, and leaves out an item whose price change
+is missing. An item that is neither sticky nor flexible has to be left out both times.
+
 If you used `ik_sticky_flexible()`: a classification of 0 and 1, in place of `TRUE` and
 `FALSE`, picked items by their position, without a message. A group with no items in a
 period came back as 0, not as missing.

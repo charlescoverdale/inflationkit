@@ -12,8 +12,8 @@ abstract: >
   of its components, computes four core measures (trimmed mean, weighted
   median, exclusion and asymmetric trim), measures persistence and the
   half-life of a shock, fits Phillips curves with standard errors that allow
-  for serial correlation, estimates trend inflation, computes breakeven
-  rates, and tests forecasts for bias and relative accuracy. The functions take plain numbers, so prices from any
+  for serial correlation, estimates trend inflation, and tests
+  forecasts for bias and relative accuracy. The functions take plain numbers, so prices from any
   statistical agency can be used. The paper describes the methods and
   applies them to UK consumer prices from 2015 to 2026.
 preamble: |
@@ -56,7 +56,7 @@ filters, \CRANpkg{sandwich} has robust standard errors, and
 steps together, using inputs an inflation analyst already has, and to say
 plainly where a method is simple or a test is weak.
 
-The package has eleven functions, all starting with \code{ik\_}, and does no
+The package has nine functions, all starting with \code{ik\_}, and does no
 downloading. Beyond the packages that come with R it needs \CRANpkg{cli} and
 \CRANpkg{rlang}. This paper describes the development version, `r N$version`, whose results differ
 from version 0.1.1 on CRAN in the ways listed near the end.
@@ -68,9 +68,8 @@ The examples use UK consumer prices from the Office for National Statistics
 basket weights, the published all-items and core rates, and the unemployment
 rate. The data run to November 2026 and are kept with the paper's source.
 
-Four functions take a table with one row for each component and month:
-\code{ik\_decompose()}, \code{ik\_core()}, \code{ik\_diffusion()} and
-\code{ik\_sticky\_flexible()}. The table holds a date, a component name, a
+Three functions take a table with one row for each component and month:
+\code{ik\_decompose()}, \code{ik\_core()} and \code{ik\_diffusion()}. The table holds a date, a component name, a
 price change as a proportion (0.003 for 0.3 per cent) and a weight. The
 columns can have any names, which are given in the call. The other functions take numeric
 vectors, except \code{ik\_compare()}, which takes results from
@@ -169,10 +168,6 @@ chosen again.
 \input{tables/compare.tex}
 \end{table}
 
-\code{ik\_sticky\_flexible()} splits the basket into prices that change rarely
-and prices that change often, in the spirit of @bryan2010some, who used the
-frequencies measured by @bils2004some. The user supplies the classification.
-
 ## Persistence
 
 \code{ik\_persistence()} fits an autoregression, choosing the number of lags by
@@ -236,7 +231,7 @@ data vary widely with the data and specification
 states instead. The function gives a first look at the data, not an estimate
 of the structural slope.
 
-## Trend inflation and breakevens
+## Trend inflation
 
 \code{ik\_trend()} has four methods: the Hodrick-Prescott filter
 [@hodrick1997postwar], the Beveridge-Nelson decomposition
@@ -257,10 +252,6 @@ filter's latest values will also change as new months arrive.
 \caption{\textbf{UK CPI inflation and two estimates of its trend, January 1997 to November 2026.} Both from \code{ik\_trend()}, the Hodrick-Prescott filter with a smoothing parameter of 129600. Source: ONS.}
 \label{fig:trend}
 \end{figure}
-
-\code{ik\_breakeven()} subtracts a real bond yield from a nominal one of the
-same maturity. The result includes risk and liquidity premiums as well as
-expected inflation.
 
 ## Testing forecasts
 
@@ -342,7 +333,7 @@ transport 1.2, with a total of 10.5. The figures above replace them.
 ## Summary
 
 \CRANpkg{inflationkit} covers decomposition, core measures, persistence,
-Phillips curves, trends, breakevens and forecast tests for prices from any
+Phillips curves, trends and forecast tests for prices from any
 source. On UK data it rebuilds the published CPI rate closely from its twelve
 divisions. The examples also show how much the answer can depend on the method:
 at the peak in 2022, core inflation anywhere from `r f1(core(asym, "peak"))` to

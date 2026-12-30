@@ -49,7 +49,7 @@ and were the forecasts any good?
 
 \begin{center}
 \normalsize\itshape
-The usual calculations, as eleven R functions.
+The usual calculations, as nine R functions.
 \end{center}
 
 ::: notes
