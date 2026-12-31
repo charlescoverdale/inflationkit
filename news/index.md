@@ -95,10 +95,10 @@ calculations.
   [`ik_forecast_eval()`](https://charlescoverdale.github.io/inflationkit/reference/ik_forecast_eval.md)
   uses `horizon`, which it ignored. Errors from good `h`-step forecasts
   are correlated up to `h - 1` periods apart, so with `horizon = 4` and
-  100 observations it rejected optimal forecasts 24 to 51% of the time
+  100 observations it rejected optimal forecasts 24 to 50% of the time
   at a nominal 5%. For `horizon > 1` it now uses the equal-weighted
   cosine test of Lazarus, Lewis, Stock and Watson (2018). The rate is
-  now 7 to 13%, and 7 to 17% with `horizon = 12`: better, but still a
+  now 7 to 13%, and 6 to 18% with `horizon = 12`: better, but still a
   reason to treat a rejection with a long horizon and a short sample as
   weak evidence. Results at `horizon = 1` are unchanged.
 
