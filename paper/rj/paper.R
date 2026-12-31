@@ -14,6 +14,12 @@ core <- function(name, col) N$core[[col]][N$core$name == name]
 asym <- "Asymmetric trim (24%, 31%)"
 part <- function(name) f2(N$peak_parts[[name]])
 ons <- function(name) f2(N$peak_ons[[name]])
+# From paper/simulations.R: how often a test rejects, for the package's own version or 0.1.1
+rejects <- function(test, horizon = NA, old = FALSE) {
+  x <- N$simulations
+  x <- x$rejected[x$test == test & (x$version == "0.1.1") == old & (is.na(horizon[1]) | x$horizon %in% horizon)]
+  paste(unique(round(range(x))), collapse = " to ")
+}
 
 
 ## ----example------------------------------------------------------------------

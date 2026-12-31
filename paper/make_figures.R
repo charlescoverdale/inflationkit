@@ -1,7 +1,8 @@
 # Figures and numbers for the inflationkit paper and slides. Run from the
 # package folder, after installing the package:
 #   Rscript paper/make_figures.R
-# The data come from paper/get_data.R. Every number quoted in the paper is
+# The data come from paper/get_data.R, and the results of simulations from
+# paper/simulations.R. Every number quoted in the paper is
 # saved to paper/rj/numbers.rds and read from there, and the claims it makes in
 # words are checked at the end of this script.
 
@@ -356,7 +357,8 @@ N <- list(
   alpha = bias12$coefficients[["alpha"]], beta = bias12$coefficients[["beta"]],
   p_bias12 = bias12$p_value, p_bias1 = bias1$p_value,
   p_dm = dm12$p_value, rmse_last = rmse(last_year), rmse_target = rmse(target),
-  n_forecasts = length(actual)
+  n_forecasts = length(actual),
+  simulations = read.csv("paper/data/simulations.csv")   # from paper/simulations.R
 )
 saveRDS(N, "paper/rj/numbers.rds")
 

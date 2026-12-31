@@ -278,11 +278,12 @@ every month have errors that overlap, so ordinary standard errors are
 too small. For horizons above one the bias test uses the estimator and
 critical values recommended by \citet{lazarus2018har}, and the
 Diebold-Mariano test the variance of the original paper, which allows
-for the overlap too. In simulations with 100 forecasts, the bias test at
-the 5 per cent level then rejects a good forecast 7 to 13 per cent of
-the time at a horizon of 4 and 7 to 17 per cent at a horizon of 12. That
-is still too often, but version 0.1.1 did so 24 to 75 per cent of the
-time.
+for the overlap too. I simulated 100 best forecasts of a first-order
+autoregression, 10,000 times for each horizon and each coefficient, 0.5
+or 0.9. The bias test at the 5 per cent level then rejects a good
+forecast 7 to 13 per cent of the time at a horizon of 4 and 6 to 18 per
+cent at a horizon of 12. That is still too often, but version 0.1.1 did
+so 24 to 75 per cent of the time.
 
 As an example, take inflation a year earlier as the forecast for each
 month from 2005 (263 forecasts, Figure \ref{fig:forecast}). The slope is
@@ -317,6 +318,8 @@ Results from the CRAN version differ in these ways:
   \citet{newey1987simple} with a short lag. With 40 quarters and four
   lags, a test of a Phillips curve slope that was truly zero rejected 19
   per cent of the time at the 5 per cent level. It is now 10 per cent.
+  Inflation and slack were unrelated first-order autoregressions, with
+  coefficients of 0.7 and 0.9, drawn 40,000 times.
 \item
   The bias test ignored overlapping errors, so it rejected good
   forecasts too often when they were for more than one period ahead.

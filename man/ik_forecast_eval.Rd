@@ -73,7 +73,7 @@ It still rejects good forecasts too often when they are long-range, the
 series is persistent and the sample is short. In simulations with an optimal
 forecast of an AR(1) and 100 observations, the bias test at a nominal 5\%
 rejected 7\% of the time (coefficient 0.5) to 13\% (0.9) with \code{horizon = 4},
-and 7\% to 17\% with \code{horizon = 12}. Treat a rejection with a long horizon and
+and 6\% to 18\% with \code{horizon = 12}. Treat a rejection with a long horizon and
 a short sample as weak evidence.
 
 The Diebold-Mariano test uses the equal-weight long-run variance of the

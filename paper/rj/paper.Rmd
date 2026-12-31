@@ -38,6 +38,12 @@ core <- function(name, col) N$core[[col]][N$core$name == name]
 asym <- "Asymmetric trim (24%, 31%)"
 part <- function(name) f2(N$peak_parts[[name]])
 ons <- function(name) f2(N$peak_ons[[name]])
+# From paper/simulations.R: how often a test rejects, for the package's own version or 0.1.1
+rejects <- function(test, horizon = NA, old = FALSE) {
+  x <- N$simulations
+  x <- x$rejected[x$test == test & (x$version == "0.1.1") == old & (is.na(horizon[1]) | x$horizon %in% horizon)]
+  paste(unique(round(range(x))), collapse = " to ")
+}
 ```
 
 ## Introduction
@@ -266,10 +272,13 @@ The \code{horizon} argument matters. Forecasts for a year ahead made every month
 have errors that overlap, so ordinary standard errors are too small. For
 horizons above one the bias test uses the estimator and critical values
 recommended by @lazarus2018har, and the Diebold-Mariano test the variance of the
-original paper, which allows for the overlap too. In simulations with 100 forecasts,
-the bias test at the 5 per cent level then rejects a good forecast 7 to 13 per cent
-of the time at a horizon of 4 and 7 to 17 per cent at a horizon of 12. That is still
-too often, but version 0.1.1 did so 24 to 75 per cent of the time.
+original paper, which allows for the overlap too. I simulated 100 best forecasts of a
+first-order autoregression, 10,000 times for each horizon and each coefficient, 0.5
+or 0.9. The bias test at the 5 per cent level then rejects a good forecast
+`r rejects("bias", 4)` per cent of the time at a horizon of 4 and
+`r rejects("bias", 12)` per cent at a horizon of 12. That is still
+too often, but version 0.1.1 did so `r rejects("bias", c(4, 12), old = TRUE)` per cent
+of the time.
 
 As an example, take inflation a year earlier as the forecast for each month
 from 2005 (`r N$n_forecasts` forecasts, Figure \ref{fig:forecast}). The slope is
@@ -298,8 +307,10 @@ Results from the CRAN version differ in these ways:
   `r f1(N$root_only)` months, not `r f1(N$half_life)`.
 - Standard errors robust to serial correlation used the estimator of
   @newey1987simple with a short lag. With 40 quarters and four lags, a test of a
-  Phillips curve slope that was truly zero rejected 19 per cent of the time at the 5 per
-  cent level. It is now 10 per cent.
+  Phillips curve slope that was truly zero rejected
+  `r rejects("phillips", old = TRUE)` per cent of the time at the 5 per cent level. It
+  is now `r rejects("phillips")` per cent. Inflation and slack were unrelated
+  first-order autoregressions, with coefficients of 0.7 and 0.9, drawn 40,000 times.
 - The bias test ignored overlapping errors, so it rejected good forecasts too
   often when they were for more than one period ahead.
 - The CRAN version also has an efficiency test, which has been removed: it was not
