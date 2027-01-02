@@ -203,11 +203,11 @@ calculations.
 - The four functions that take component data stop on negative weights,
   weights that are all zero in a period, missing dates or items, and
   items that appear twice in a period. They warn about missing price
-  changes, about text dates such as “Jan 2015” that sort alphabetically,
-  and about price changes that are probably in per cent: above 100% for
-  one item, or above 10% on average. UK prices for May 2026, entered in
-  per cent, gave inflation of 19.1% in a month without a word. It was
-  0.19%.
+  changes, about text dates that sort alphabetically, such as “Jan 2015”
+  and the ONS’s “2015 JAN”, and about price changes that are probably in
+  per cent: above 100% for one item, or above 10% on average. UK prices
+  for May 2026, entered in per cent, gave inflation of 19.1% in a month
+  without a word. It was 0.19%.
 
 - Arguments that a method does not use now give a warning: `exclude`
   without `method = "exclusion"` returned a trimmed mean of everything,
