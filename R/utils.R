@@ -115,9 +115,13 @@ read_components <- function(data, date_col, item_col, change_col, weight_col,
   if (anyNA(df$date) || anyNA(df$item)) {
     cli_abort("Dates and items must not be missing.")
   }
-  if (is.character(df$date) && !all(grepl("^[0-9]{4}([^0-9]|$)", df$date))) {
+  # "2025 JAN", as the ONS writes it, and "2025-1" start with the year and still
+  # sort in the wrong order
+  if (is.character(df$date) &&
+      (!all(grepl("^[0-9]{4}([^0-9]|$)", df$date)) || any(grepl("[A-Za-z]{3}", df$date)) ||
+       length(unique(nchar(df$date))) > 1L)) {
     cli_warn(c(
-      "Dates are text that does not start with the year, so they are in alphabetical order.",
+      "Dates are text that may not sort in order of time, and the result is in alphabetical order.",
       "i" = "Convert {.field {date_col}} with {.fn as.Date} first."
     ))
   }

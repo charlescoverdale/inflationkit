@@ -90,6 +90,13 @@ test_that("component data that would mislead are refused or flagged", {
     expect_warning(f(transform(d, price_change = replace(price_change, 2, NA))),
                    "1 missing price change")
     expect_warning(f(transform(d, date = format(date, "%b %Y"))), "alphabetical")
+    # As the ONS writes them
+    expect_warning(f(transform(d, date = toupper(format(date, "%Y %b")))), "alphabetical")
+    expect_no_warning(f(transform(d, date = format(date, "%Y-%m"))))
+    # Months of one digit put 2015-10 before 2015-2
+    d <- ik_sample_data("components")
+    d <- d[d$date < as.Date("2016-01-01"), ]
+    expect_warning(f(transform(d, date = sub("-0", "-", format(date, "%Y-%m")))), "alphabetical")
     expect_no_warning(f(transform(d, date = format(date, "%Y-%m"))))
   }
 })
