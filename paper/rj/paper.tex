@@ -14,7 +14,7 @@ standard errors that allow for serial correlation, estimates trend
 inflation, and tests forecasts for bias and relative accuracy. The
 functions take plain numbers, so prices from any statistical agency can
 be used. The paper describes the methods and applies them to UK consumer
-prices from 2015 to 2026.
+prices from 1997 to 2026.
 }
 
 \subsection{Introduction}\label{introduction}
@@ -37,9 +37,9 @@ test is weak.
 
 The package has nine functions, all starting with \code{ik\_}, and does
 no downloading. Beyond the packages that come with R it needs
-\CRANpkg{cli} and \CRANpkg{rlang}. This paper describes the development
-version, 0.1.1.9000, whose results differ from version 0.1.1 on CRAN in
-the ways listed near the end.
+\CRANpkg{cli} and \CRANpkg{rlang}. This paper describes version
+0.1.1.9000, whose results differ from version 0.1.1 in the ways listed
+near the end.
 
 \subsection{Data}\label{data}
 
@@ -75,20 +75,10 @@ ik_core(prices, method = "trimmed_mean", trim = 0.08)
 \end{Sinput}
 \begin{Soutput}
 #> 
-\end{Soutput}
-\begin{Soutput}
 #> -- Core Inflation Measure ------------------------------------------------------
-\end{Soutput}
-\begin{Soutput}
 #> * Method: Trimmed Mean (8%)
-\end{Soutput}
-\begin{Soutput}
 #> * Mean core inflation: 0.27%
-\end{Soutput}
-\begin{Soutput}
 #> * Mean headline inflation: 0.26%
-\end{Soutput}
-\begin{Soutput}
 #> * Observations: 120
 \end{Soutput}
 \end{Schunk}
@@ -220,13 +210,14 @@ back to \citet{phillips1958relation}, with expectations added by
 \citet{phelps1967phillips} and \citet{friedman1968role}. Standard errors
 can be ordinary, robust to unequal variance \citep{mackinnon1985some},
 or robust to serial correlation too, with the same estimator as the bias
-test below \citep{lazarus2018har}.
+test below \citep{lazarus2018har}, made a little larger to allow for the
+number of coefficients.
 
 For the UK, Figure \ref{fig:phillips} shows quarterly inflation over the
-year against unemployment. With four lags of inflation and 115 quarters
-(1997 Q1 to 2026 Q3), the coefficient on unemployment is -0.023, with a
-\(p\)-value of 0.57 with ordinary and 0.58 with standard errors robust
-to serial correlation. There is no sign of a slope.
+year against unemployment. With four lags of inflation, which leaves 115
+quarters (1998 Q1 to 2026 Q3), the coefficient on unemployment is
+-0.023, with a \(p\)-value of 0.57 with ordinary and 0.58 with standard
+errors robust to serial correlation. There is no sign of a slope.
 
 \begin{figure}[tbp]
 \centering
@@ -305,7 +296,7 @@ finds no difference between them (\(p\) = 0.87).
 \subsection{Changes since version
 0.1.1}\label{changes-since-version-0.1.1}
 
-Results from the CRAN version differ in these ways:
+Results from version 0.1.1 differ in these ways:
 
 \begin{itemize}
 \tightlist
@@ -324,8 +315,8 @@ Results from the CRAN version differ in these ways:
   The bias test ignored overlapping errors, so it rejected good
   forecasts too often when they were for more than one period ahead.
 \item
-  The CRAN version also has an efficiency test, which has been removed:
-  it was not the published test that it was named after.
+  Version 0.1.1 also had an efficiency test, which has been removed: it
+  was not the published test that it was named after.
 \item
   The Diebold-Mariano test used no small-sample correction.
 \item

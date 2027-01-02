@@ -15,7 +15,7 @@ abstract: >
   for serial correlation, estimates trend inflation, and tests
   forecasts for bias and relative accuracy. The functions take plain numbers, so prices from any
   statistical agency can be used. The paper describes the methods and
-  applies them to UK consumer prices from 2015 to 2026.
+  applies them to UK consumer prices from 1997 to 2026.
 preamble: |
   \usepackage{longtable}
 bibliography: RJreferences.bib
@@ -27,6 +27,9 @@ output:
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(echo = TRUE, comment = "#>")
+# A printed summary comes line by line: keep the lines in one block
+whole <- knitr::knit_hooks$get("chunk")
+knitr::knit_hooks$set(chunk = function(x, options) gsub("\\end{Soutput}\n\\begin{Soutput}\n", "", whole(x, options), fixed = TRUE))
 # Every number below comes from paper/make_figures.R, which also checks the
 # sentences that describe them in words.
 N <- readRDS("numbers.rds")
@@ -64,8 +67,8 @@ plainly where a method is simple or a test is weak.
 
 The package has nine functions, all starting with \code{ik\_}, and does no
 downloading. Beyond the packages that come with R it needs \CRANpkg{cli} and
-\CRANpkg{rlang}. This paper describes the development version, `r N$version`, whose results differ
-from version 0.1.1 on CRAN in the ways listed near the end.
+\CRANpkg{rlang}. This paper describes version `r N$version`, whose results differ
+from version 0.1.1 in the ways listed near the end.
 
 ## Data
 
@@ -215,11 +218,12 @@ an expectations series that the user supplies. The idea goes back to
 @phillips1958relation, with expectations added by @phelps1967phillips and
 @friedman1968role. Standard errors can be ordinary, robust to unequal variance
 [@mackinnon1985some], or robust to serial correlation too, with the same
-estimator as the bias test below [@lazarus2018har].
+estimator as the bias test below [@lazarus2018har], made a little larger to allow for
+the number of coefficients.
 
 For the UK, Figure \ref{fig:phillips} shows quarterly inflation over the year
-against unemployment. With four lags of inflation and `r N$n_quarters` quarters
-(`r N$first_q` to `r N$last_q`), the coefficient on unemployment is
+against unemployment. With four lags of inflation, which leaves `r N$n_quarters` quarters
+(`r N$fit_q` to `r N$last_q`), the coefficient on unemployment is
 `r f3(N$slope)`, with a $p$-value of `r f2(N$p_ols)` with ordinary and
 `r f2(N$p_hac)` with standard errors robust to serial correlation. There is no
 sign of a slope.
@@ -300,7 +304,7 @@ them ($p$ = `r f2(N$p_dm)`).
 
 ## Changes since version 0.1.1
 
-Results from the CRAN version differ in these ways:
+Results from version 0.1.1 differ in these ways:
 
 - The half-life came from the largest root alone, so it was wrong for any
   model with more than one lag. In Figure \ref{fig:halflife} it would have been
@@ -313,7 +317,7 @@ Results from the CRAN version differ in these ways:
   first-order autoregressions, with coefficients of 0.7 and 0.9, drawn 40,000 times.
 - The bias test ignored overlapping errors, so it rejected good forecasts too
   often when they were for more than one period ahead.
-- The CRAN version also has an efficiency test, which has been removed: it was not
+- Version 0.1.1 also had an efficiency test, which has been removed: it was not
   the published test that it was named after.
 - The Diebold-Mariano test used no small-sample correction.
 - \code{ik\_decompose()} returned results in the order of the rows, not by

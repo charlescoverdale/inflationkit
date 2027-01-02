@@ -50,8 +50,9 @@
 \makeatletter
 \let\RJ@origmaketitle\maketitle
 \renewcommand{\maketitle}{%
-  \def\RJ@author{by Charles Coverdale\thanks{Email: \href{mailto:charles.f.coverdale@gmail.com}{charles.f.coverdale@gmail.com}. Package repository: \href{https://github.com/charlescoverdale/inflationkit}{github.com/charlescoverdale/inflationkit}. Other publications: \href{https://charlescoverdale.github.io/publications/}{charlescoverdale.github.io/publications}.}\\ London, United Kingdom}%
+  \def\RJ@author{by Charles Coverdale\footnotemark[1]\\ London, United Kingdom}%
   \RJ@origmaketitle%
+  \footnotetext[1]{Email: \href{mailto:charles.f.coverdale@gmail.com}{charles.f.coverdale@gmail.com}. Package repository: \href{https://github.com/charlescoverdale/inflationkit}{github.com/charlescoverdale/inflationkit}. Other publications: \href{https://charlescoverdale.github.io/publications/}{charlescoverdale.github.io/publications}.}%
 }
 \makeatother
 

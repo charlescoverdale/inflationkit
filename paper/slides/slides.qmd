@@ -3,7 +3,7 @@ title: "inflationkit"
 subtitle: "Inflation decomposition, persistence, and Phillips curves in R"
 author: "Charles Coverdale"
 institute: "London, United Kingdom"
-date: "2026-12-27"
+date: "2027-01-02"
 date-format: "MMMM YYYY"
 engine: knitr
 format:
@@ -88,7 +88,7 @@ area.
 | Forecast tests | `ik_forecast_eval()` |
 | Made-up data for examples | `ik_sample_data()` |
 
-No downloads and no compiled code. Tables of components can use any column names. These slides describe version `r N$version` on GitHub.
+No downloads and no compiled code. Tables of components can use any column names. These slides describe version `r N$version`.
 
 ::: notes
 Three functions take a table of components with any column names. The rest take
@@ -178,13 +178,13 @@ before it fades.
 
 ```{=latex}
 \begin{center}
-\includegraphics[height=0.62\textheight]{figures/fig4_phillips.pdf}
+\includegraphics[height=0.57\textheight]{figures/fig4_phillips.pdf}
 \end{center}
 \vspace{-0.4em}
 ```
 
 \footnotesize
-Not in this simple regression: the slope is `r f3(N$slope)` with a $p$-value of `r f2(N$p_hac)`. Estimates from national data vary widely with the specification\footnote{\scriptsize Mavroeidis, Plagborg-Møller and Stock (2014), \textit{Journal of Economic Literature}, 52(1), 124--188.}. Source: ONS.
+Not in this simple regression with four lags of inflation: the slope is `r f3(N$slope)` with a $p$-value of `r f2(N$p_hac)`. Estimates from national data vary widely with the specification\footnote{\scriptsize Mavroeidis, Plagborg-Møller and Stock (2014), \textit{Journal of Economic Literature}, 52(1), 124--188.}. Source: ONS.
 
 ::: notes
 That is not evidence that slack does not matter. Single regressions on national

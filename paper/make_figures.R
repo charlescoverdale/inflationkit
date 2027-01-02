@@ -353,6 +353,7 @@ N <- list(
   slope = ols$slope_estimate, p_ols = ols$p_values[["slack"]],
   p_hac = hac$p_values[["slack"]], n_quarters = ols$n_obs,
   first_q = quarter(min(work$date)), last_q = quarter(max(work$date)),
+  fit_q = quarter(sort(work$date)[5]),   # the first four quarters are only used as lags
   hp_peak = hp$trend[since97$date == peak], bn_peak = bn$trend[since97$date == peak],
   alpha = bias12$coefficients[["alpha"]], beta = bias12$coefficients[["beta"]],
   p_bias12 = bias12$p_value, p_bias1 = bias1$p_value,
